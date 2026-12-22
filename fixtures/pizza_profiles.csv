@@ -1,0 +1,9 @@
+maxCaloriesPerSlice,minNumberOfToppings,maxNumberOfToppings,mustBeVegetarian,profileLabel
+800,2,4,true,light_veggie
+1000,2,5,false,classic_balanced
+1200,3,6,false,hearty_feast
+750,2,3,true,low_cal_veggie
+950,2,5,true,artisan_veggie
+1100,3,5,false,supreme_combo
+900,2,4,false,everyday_pie
+850,2,4,true,garden_fresh

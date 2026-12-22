@@ -1,0 +1,28 @@
+# Dependencies & virtual environments
+.venv/
+venv/
+node_modules/
+__pycache__/
+*.pyc
+
+# Raw test run outputs & local data
+data/
+results/
+*.jtl
+*.csv
+*.json
+*.jsonl
+*.parquet
+*.duckdb
+*.db
+*.log
+
+# Keep only synthetic, non-PII test input fixtures
+!fixtures/pizza_profiles.csv
+
+# Agent / IDE local files
+.agents/
+.claude/
+.vscode/
+.DS_Store
+Thumbs.db
