@@ -23,7 +23,11 @@ Performance Test/
 ├── jmeter/
 │   └── quickpizza_benchmark.jmx        # Apache JMeter 5.6.3 CLI test plan
 ├── k6/
-│   └── quickpizza_benchmark.js         # Grafana k6 JavaScript test-as-code script
+│   ├── config/
+│   │   └── profiles.js                 # Centralized SLA thresholds & smoke/load profiles
+│   ├── clients/
+│   │   └── quickpizzaClient.js         # Reusable QuickPizza HTTP endpoint client layer
+│   └── quickpizza_benchmark.js         # Modular Grafana k6 scenario runner
 ├── reports/
 │   └── performance_benchmark_report.html # Executive Dark (#0f172a) visual dashboard
 ├── scripts/
@@ -34,7 +38,10 @@ Performance Test/
 
 ## How to Run Locally
 ```powershell
-# 1. Execute both ultra-safe benchmarks (k6 followed by JMeter with 5s cooldown)
+# Quick 1-VU smoke check via modular k6 profile
+k6 run -e PROFILE=smoke k6/quickpizza_benchmark.js
+
+# 1. Execute both ultra-safe 5-VU benchmarks (k6 followed by JMeter with 5s cooldown)
 powershell -ExecutionPolicy Bypass -File .\scripts\run_benchmarks.ps1
 
 # 2. Generate the sanitized Executive Dark HTML comparison dashboard
