@@ -3,7 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Performance Benchmark Report — Grafana k6 vs Apache JMeter</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231e1b4b'/%3E%3Cpath d='M7 22l5-10 5 6 4-8 4 12' fill='none' stroke='%2338bdf8' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  <title>Suite 01: Public Sandbox Functional Parity — k6 vs JMeter (S01-TC01 to S01-TC03)</title>
   <script src="https://cdn.jsdelivr.net/npm/echarts@5/dist/echarts.min.js"></script>
   <style>
     :root {
@@ -44,6 +45,13 @@
     .header-banner h1 { font-size:1.68rem; font-weight:800; letter-spacing:-.025em; line-height:1.25; }
     .header-sub { margin-top:8px; display:flex; flex-wrap:wrap; gap:16px; font-size:.85rem; color:#cbd5e1; }
     .header-sub strong { color:#fff; font-weight:600; }
+    .header-actions { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+    .nav-btn {
+      display:inline-flex; align-items:center; gap:7px; padding:10px 14px; border-radius:12px;
+      background:rgba(129,140,248,.18); color:#e0e7ff; border:1px solid rgba(129,140,248,.4);
+      font-size:.82rem; font-weight:700; text-decoration:none;
+    }
+    .nav-btn:hover { background:rgba(129,140,248,.32); }
     .print-btn {
       display:inline-flex; align-items:center; gap:8px; padding:10px 16px; border-radius:12px;
       background:#f8fafc; color:#0f172a; border:none; font-size:.84rem; font-weight:700;
@@ -217,22 +225,27 @@
       <div class="header-banner">
         <div>
           <div class="header-pill">
-            <span>&#10004; All 8/8 Performance SLA Gates Passing</span>
+            <span>SUITE 01</span>
+            <span>&middot;</span>
+            <span>&#10004; All 3/3 Performance SLA Gates Passing</span>
             <span>&middot;</span>
             <span>Grafana k6 + Apache JMeter</span>
           </div>
-          <h1>Side-by-Side Performance Benchmark Report &mdash; k6 vs JMeter</h1>
+          <h1>Suite 01: Public Sandbox Functional Parity &mdash; k6 vs JMeter</h1>
           <div class="header-sub">
             <span>Target: <strong>quickpizza.grafana.com</strong> (Official Public Sandbox)</span>
             <span>Load Profile: <strong class="num">Max 5 VUs</strong> (70% Below Sandbox Limit)</span>
-            <span>Pass Rate: <strong class="num">100%</strong></span>
+            <span>Unique TCs: <strong class="num">S01-TC01 &rarr; S01-TC03 (100%)</strong></span>
           </div>
         </div>
-        <button type="button" class="print-btn no-print" onclick="window.print()"><span>&#128424; Print / Save as PDF</span></button>
+        <div class="header-actions no-print">
+          <a class="nav-btn" href="index.html">&larr; All Suites</a>
+          <button type="button" class="print-btn" onclick="window.print()"><span>&#128424; Print / Save as PDF</span></button>
+        </div>
       </div>
       <div class="meta-strip">
         <div class="meta-strip-left">
-          <span><span class="status-dot" style="background:#10b981;"></span><strong>SLA Status:</strong> 8 of 8 Passed</span>
+          <span><span class="status-dot" style="background:#10b981;"></span><strong>SLA Status:</strong> 3 of 3 Passed</span>
           <span><strong>Polite Traffic Guard:</strong> 2.5s Think Time &middot; ~1.5 req/s</span>
           <span><strong>Privacy Hygiene:</strong> 0 Tokens / 0 PII Embedded</span>
         </div>
@@ -242,14 +255,14 @@
 
     <section class="kpi-grid">
       <div class="card kpi-card">
-        <div class="kpi-top"><span class="kpi-label">Test Scenarios</span><span class="kpi-icon">&#9776;</span></div>
-        <div class="kpi-value num">8</div>
-        <div class="kpi-foot"><span class="mini-pill">4 k6 &middot; 4 JMeter</span><span class="kpi-hint">Identical flow</span></div>
+        <div class="kpi-top"><span class="kpi-label">Suite 01 Cases</span><span class="kpi-icon">&#9776;</span></div>
+        <div class="kpi-value num">3</div>
+        <div class="kpi-foot"><span class="mini-pill">S01-TC01..03</span><span class="kpi-hint">Zero duplication</span></div>
       </div>
       <div class="card kpi-card emerald">
         <div class="kpi-top"><span class="kpi-label">SLA Pass Rate</span><span class="kpi-icon">&#10004;</span></div>
         <div class="kpi-value num">100%</div>
-        <div class="kpi-foot"><span class="mini-pill">8/8 Passed</span><span class="kpi-hint">p95 &lt; 2000ms</span></div>
+        <div class="kpi-foot"><span class="mini-pill">3/3 Passed</span><span class="kpi-hint">p95 &lt; 2000ms</span></div>
       </div>
       <div class="card kpi-card indigo">
         <div class="kpi-top"><span class="kpi-label">Total Requests</span><span class="kpi-icon">&#9889;</span></div>
@@ -279,80 +292,40 @@
             <circle cx="98" cy="98" r="72" fill="none" stroke="rgba(244,63,94,.22)" stroke-width="22" />
             <circle cx="98" cy="98" r="72" fill="none" stroke="#10b981" stroke-width="22" stroke-dasharray="452.39 452.39" transform="rotate(-90 98 98)" />
             <text x="98" y="94" text-anchor="middle" fill="#f1f5f9" font-size="28" font-weight="800">100%</text>
-            <text x="98" y="116" text-anchor="middle" fill="#94a3b8" font-size="12" font-weight="700">8/8 PASSED</text>
+            <text x="98" y="116" text-anchor="middle" fill="#94a3b8" font-size="12" font-weight="700">3/3 PASSED</text>
           </svg>
           <div class="legend">
-            <span class="legend-item"><span class="dot" style="background:#10b981;"></span>Passed (8)</span>
+            <span class="legend-item"><span class="dot" style="background:#10b981;"></span>Passed (3)</span>
             <span class="legend-item"><span class="dot" style="background:#f43f5e;"></span>Failed (0)</span>
           </div>
         </div>
       </div>
       <div class="card panel">
         <div class="panel-head">
-          <div><h2>p95 Response Time by Test Case (TC-01 &rarr; TC-08)</h2><div class="panel-sub">Measured 95th percentile latency per endpoint across Grafana k6 (blue) and Apache JMeter (teal)</div></div>
+          <div><h2>p95 Response Time by Test Case (S01-TC01 &rarr; S01-TC03)</h2><div class="panel-sub">Peak 95th percentile latency across Grafana k6 &amp; Apache JMeter for each distinct functional check</div></div>
           <span class="tag-pill">SLA &lt; 2000 ms</span>
         </div>
         <div class="bar-list">
           <div class="bar-row">
-            <div class="bar-label" title="TC-01: Grafana k6 — Application Config Endpoint Load &amp; JSON Schema Check">
-              <span class="bar-tc">TC-01</span>
-              <span>k6 · GET /api/config</span>
-            </div>
-            <div class="bar-track"><div class="bar-fill pass-0" style="width:25.5%;"></div></div>
-            <div class="bar-val num">67.3 ms</div>
-          </div>
-          <div class="bar-row">
-            <div class="bar-label" title="TC-02: Grafana k6 — Public Quotes Feed Read-Throughput &amp; Payload Integrity">
-              <span class="bar-tc">TC-02</span>
-              <span>k6 · GET /api/quotes</span>
-            </div>
-            <div class="bar-track"><div class="bar-fill pass-0" style="width:24.0%;"></div></div>
-            <div class="bar-val num">63.4 ms</div>
-          </div>
-          <div class="bar-row">
-            <div class="bar-label" title="TC-03: Grafana k6 — Parameterized Pizza Recommendation POST &amp; JSON Correlation">
-              <span class="bar-tc">TC-03</span>
-              <span>k6 · POST /api/pizza</span>
-            </div>
-            <div class="bar-track"><div class="bar-fill pass-0" style="width:72.0%;"></div></div>
-            <div class="bar-val num">190.2 ms</div>
-          </div>
-          <div class="bar-row">
-            <div class="bar-label" title="TC-04: Grafana k6 — Negative Security Guard (Unauthorized 401 Enforcement Under Load)">
-              <span class="bar-tc">TC-04</span>
-              <span>k6 · GET /api/tools (401)</span>
-            </div>
-            <div class="bar-track"><div class="bar-fill pass-0" style="width:19.1%;"></div></div>
-            <div class="bar-val num">50.4 ms</div>
-          </div>
-          <div class="bar-row">
-            <div class="bar-label" title="TC-05: Apache JMeter — Application Config Endpoint Load &amp; JSONPath Assertion">
-              <span class="bar-tc">TC-05</span>
-              <span>JMeter · GET /api/config</span>
+            <div class="bar-label" title="S01-TC01: Public Read APIs Baseline (/api/config &amp; /api/quotes) — k6 vs JMeter Parity">
+              <span class="bar-tc">S01-TC01</span>
+              <span>Public Read Parity (Config+Quotes)</span>
             </div>
             <div class="bar-track"><div class="bar-fill pass-1" style="width:91.2%;"></div></div>
             <div class="bar-val num">240.8 ms</div>
           </div>
           <div class="bar-row">
-            <div class="bar-label" title="TC-06: Apache JMeter — Public Quotes Feed Read-Throughput &amp; JSON Validation">
-              <span class="bar-tc">TC-06</span>
-              <span>JMeter · GET /api/quotes</span>
-            </div>
-            <div class="bar-track"><div class="bar-fill pass-1" style="width:34.6%;"></div></div>
-            <div class="bar-val num">91.3 ms</div>
-          </div>
-          <div class="bar-row">
-            <div class="bar-label" title="TC-07: Apache JMeter — CSV Parameterized Pizza POST &amp; JSON Extractor Correlation">
-              <span class="bar-tc">TC-07</span>
-              <span>JMeter · POST /api/pizza</span>
+            <div class="bar-label" title="S01-TC02: CSV-Parameterized POST /api/pizza &amp; Dynamic pizza.id Correlation (k6 + JMeter)">
+              <span class="bar-tc">S01-TC02</span>
+              <span>Parameterized Write &amp; Correlation</span>
             </div>
             <div class="bar-track"><div class="bar-fill pass-1" style="width:100.0%;"></div></div>
             <div class="bar-val num">264.0 ms</div>
           </div>
           <div class="bar-row">
-            <div class="bar-label" title="TC-08: Apache JMeter — Negative Security Guard (Unauthorized 401 Enforcement)">
-              <span class="bar-tc">TC-08</span>
-              <span>JMeter · GET /api/tools (401)</span>
+            <div class="bar-label" title="S01-TC03: Fail-Closed 401 Unauthorized Enforcement Under Load (k6 + JMeter)">
+              <span class="bar-tc">S01-TC03</span>
+              <span>Negative Security Guard (401)</span>
             </div>
             <div class="bar-track"><div class="bar-fill pass-1" style="width:64.8%;"></div></div>
             <div class="bar-val num">171.0 ms</div>
@@ -423,211 +396,24 @@
     </section>
 
     <section class="toolbar">
-      <h2>Detailed Test Case Verification (8 Side-by-Side Scenarios)</h2>
+      <h2>Suite 01 Detailed Verification (3 Unique Functional Parity Scenarios)</h2>
       <div class="filter-group no-print">
-        <button class="filter-btn active" onclick="filterTests('all', this)">All (8)</button>
-        <button class="filter-btn" onclick="filterTests('k6', this)">Grafana k6 (4)</button>
-        <button class="filter-btn" onclick="filterTests('jmeter', this)">Apache JMeter (4)</button>
-        <button class="filter-btn" onclick="filterTests('positive', this)">Positive Load (6)</button>
-        <button class="filter-btn" onclick="filterTests('negative', this)">Security Guard 401 (2)</button>
+        <button class="filter-btn active" onclick="filterTests('all', this)">All (3)</button>
+        <button class="filter-btn" onclick="filterTests('passed', this)">Passed (3)</button>
+        <button class="filter-btn" onclick="filterTests('failed', this)">Failed (0)</button>
+        <button class="filter-btn" onclick="filterTests('positive', this)">Positive Load (2)</button>
+        <button class="filter-btn" onclick="filterTests('negative', this)">Security Guard 401 (1)</button>
       </div>
     </section>
 
     <section class="test-list">
-      <article class="card test-card passed open" data-status="passed" data-tool="k6" data-category="positive">
+      <article class="card test-card passed open" data-status="passed" data-tool="parity" data-category="positive">
         <div class="test-summary" onclick="this.parentElement.classList.toggle('open')">
           <div class="test-left">
-            <span class="tc-id">TC-01</span>
+            <span class="tc-id">S01-TC01</span>
             <span class="method-pill method-GET">GET</span>
-            <span class="api-tag">Grafana k6</span>
-            <span class="test-title">Grafana k6 — Application Config Endpoint Load &amp; JSON Schema Check</span>
-          </div>
-          <div class="test-right">
-            <span class="dur-pill num">p95: 67.3 ms</span>
-            <span class="status-pill passed">PASSED</span>
-            <span class="chevron no-print">&#9660;</span>
-          </div>
-        </div>
-        <div class="test-details">
-          <div class="detail-grid">
-            <div class="info-box"><div class="lbl">Load Tool &amp; Scope</div><div class="val">Grafana k6 &middot; Max 5 VUs</div></div>
-            <div class="info-box"><div class="lbl">Target Endpoint</div><div class="val mono">GET https://quickpizza.grafana.com/api/config</div></div>
-            <div class="info-box"><div class="lbl">Expected &rarr; Observed SLA</div><div class="val mono" style="color:#34d399;">200 OK &amp; p95 &lt; 2000ms -&gt; p95 67.3ms (31 reqs)</div></div>
-            <div class="info-box"><div class="lbl">Avg / p95 Latency</div><div class="val mono num">42.2 ms / 67.3 ms</div></div>
-          </div>
-          <div class="callout-grid">
-            <div class="callout blue"><div class="callout-title">What This Test Checks</div><div>Executes concurrent GET requests across 5 VUs with 2.5s think time to validate HTTP 200 status, valid JSON payload, and exact faro_app_name identity.</div></div>
-            <div class="callout teal"><div class="callout-title">Why It Matters</div><div>Bootstrap configuration endpoints are called on every frontend session start; latency spikes here block initial page render for all users.</div></div>
-          </div>
-          <div class="assertions-title">Verified Assertions (4)</div>
-          <ul class="assertions"><li class="ok"><span class="chk">&#10004;</span><span>TC-01 status is 200: 31/31 passed</span></li><li class="ok"><span class="chk">&#10004;</span><span>TC-01 valid JSON config: 31/31 passed</span></li><li class="ok"><span class="chk">&#10004;</span><span>TC-01 app name matches quickpizza: 31/31 passed</span></li><li class="ok"><span class="chk">&#10004;</span><span>SLA p95 latency 67.3 ms &lt; 2000 ms threshold</span></li></ul>
-          <div class="code-grid">
-            <div><div class="code-lbl">Grafana k6 Script Logic (Sanitized)</div><pre>const res = http.get(`${BASE_URL}/api/config`, { tags: { tc: &#x27;TC-01&#x27; } });
-check(res, {
-  &#x27;status is 200&#x27;: (r) =&gt; r.status === 200,
-  &#x27;app name matches quickpizza&#x27;: () =&gt; res.json().faro_app_name === &#x27;quickpizza.grafana.com&#x27;,
-});</pre></div>
-            <div><div class="code-lbl">Sanitized Aggregated Metrics (JSON &mdash; 0 Tokens / 0 PII)</div><pre>{
-  &quot;count&quot;: 31,
-  &quot;min&quot;: 27.9,
-  &quot;avg&quot;: 42.2,
-  &quot;med&quot;: 38.6,
-  &quot;p90&quot;: 45.4,
-  &quot;p95&quot;: 67.3,
-  &quot;p99&quot;: 116.8,
-  &quot;max&quot;: 131.2
-}</pre></div>
-          </div>
-        </div>
-      </article>
-      <article class="card test-card passed open" data-status="passed" data-tool="k6" data-category="positive">
-        <div class="test-summary" onclick="this.parentElement.classList.toggle('open')">
-          <div class="test-left">
-            <span class="tc-id">TC-02</span>
-            <span class="method-pill method-GET">GET</span>
-            <span class="api-tag">Grafana k6</span>
-            <span class="test-title">Grafana k6 — Public Quotes Feed Read-Throughput &amp; Payload Integrity</span>
-          </div>
-          <div class="test-right">
-            <span class="dur-pill num">p95: 63.4 ms</span>
-            <span class="status-pill passed">PASSED</span>
-            <span class="chevron no-print">&#9660;</span>
-          </div>
-        </div>
-        <div class="test-details">
-          <div class="detail-grid">
-            <div class="info-box"><div class="lbl">Load Tool &amp; Scope</div><div class="val">Grafana k6 &middot; Max 5 VUs</div></div>
-            <div class="info-box"><div class="lbl">Target Endpoint</div><div class="val mono">GET https://quickpizza.grafana.com/api/quotes</div></div>
-            <div class="info-box"><div class="lbl">Expected &rarr; Observed SLA</div><div class="val mono" style="color:#34d399;">200 OK &amp; p95 &lt; 2000ms -&gt; p95 63.4ms (31 reqs)</div></div>
-            <div class="info-box"><div class="lbl">Avg / p95 Latency</div><div class="val mono num">44.2 ms / 63.4 ms</div></div>
-          </div>
-          <div class="callout-grid">
-            <div class="callout blue"><div class="callout-title">What This Test Checks</div><div>Measures read-endpoint stability under sustained multi-VU traffic and verifies the returned JSON quotes array is consistently populated.</div></div>
-            <div class="callout teal"><div class="callout-title">Why It Matters</div><div>High-read catalog and feed endpoints represent the majority of web traffic and must maintain predictable tail latency (p95/p99).</div></div>
-          </div>
-          <div class="assertions-title">Verified Assertions (3)</div>
-          <ul class="assertions"><li class="ok"><span class="chk">&#10004;</span><span>TC-02 status is 200: 31/31 passed</span></li><li class="ok"><span class="chk">&#10004;</span><span>TC-02 quotes array present: 31/31 passed</span></li><li class="ok"><span class="chk">&#10004;</span><span>SLA p95 latency 63.4 ms &lt; 2000 ms threshold</span></li></ul>
-          <div class="code-grid">
-            <div><div class="code-lbl">Grafana k6 Script Logic (Sanitized)</div><pre>const res = http.get(`${BASE_URL}/api/quotes`, { tags: { tc: &#x27;TC-02&#x27; } });
-check(res, {
-  &#x27;status is 200&#x27;: (r) =&gt; r.status === 200,
-  &#x27;quotes array present&#x27;: () =&gt; Array.isArray(res.json().quotes) &amp;&amp; res.json().quotes.length &gt; 0,
-});</pre></div>
-            <div><div class="code-lbl">Sanitized Aggregated Metrics (JSON &mdash; 0 Tokens / 0 PII)</div><pre>{
-  &quot;count&quot;: 31,
-  &quot;min&quot;: 31.0,
-  &quot;avg&quot;: 44.2,
-  &quot;med&quot;: 42.0,
-  &quot;p90&quot;: 48.9,
-  &quot;p95&quot;: 63.4,
-  &quot;p99&quot;: 109.2,
-  &quot;max&quot;: 125.1
-}</pre></div>
-          </div>
-        </div>
-      </article>
-      <article class="card test-card passed" data-status="passed" data-tool="k6" data-category="positive">
-        <div class="test-summary" onclick="this.parentElement.classList.toggle('open')">
-          <div class="test-left">
-            <span class="tc-id">TC-03</span>
-            <span class="method-pill method-POST">POST</span>
-            <span class="api-tag">Grafana k6</span>
-            <span class="test-title">Grafana k6 — Parameterized Pizza Recommendation POST &amp; JSON Correlation</span>
-          </div>
-          <div class="test-right">
-            <span class="dur-pill num">p95: 190.2 ms</span>
-            <span class="status-pill passed">PASSED</span>
-            <span class="chevron no-print">&#9660;</span>
-          </div>
-        </div>
-        <div class="test-details">
-          <div class="detail-grid">
-            <div class="info-box"><div class="lbl">Load Tool &amp; Scope</div><div class="val">Grafana k6 &middot; Max 5 VUs</div></div>
-            <div class="info-box"><div class="lbl">Target Endpoint</div><div class="val mono">POST https://quickpizza.grafana.com/api/pizza</div></div>
-            <div class="info-box"><div class="lbl">Expected &rarr; Observed SLA</div><div class="val mono" style="color:#34d399;">200 OK &amp; 100% correlation -&gt; p95 190.2ms (31 IDs correlated)</div></div>
-            <div class="info-box"><div class="lbl">Avg / p95 Latency</div><div class="val mono num">125.1 ms / 190.2 ms</div></div>
-          </div>
-          <div class="callout-grid">
-            <div class="callout blue"><div class="callout-title">What This Test Checks</div><div>Drives dynamic POST JSON payloads from synthetic CSV profiles (calories, topping bounds, vegetarian flag), extracts generated pizza.id via correlation, and validates business rules.</div></div>
-            <div class="callout teal"><div class="callout-title">Why It Matters</div><div>Write/compute APIs with dynamic inputs expose backend business-logic latency, serialization overhead, and constraint bugs that static GET tests miss.</div></div>
-          </div>
-          <div class="assertions-title">Verified Assertions (5)</div>
-          <ul class="assertions"><li class="ok"><span class="chk">&#10004;</span><span>TC-03 status is 200: 31/31 passed</span></li><li class="ok"><span class="chk">&#10004;</span><span>TC-03 correlated pizza.id &gt; 0: 31/31 passed</span></li><li class="ok"><span class="chk">&#10004;</span><span>TC-03 ingredients array populated: 31/31 passed</span></li><li class="ok"><span class="chk">&#10004;</span><span>TC-03 vegetarian constraint honored: 31/31 passed</span></li><li class="ok"><span class="chk">&#10004;</span><span>SLA p95 latency 190.2 ms &lt; 2000 ms threshold</span></li></ul>
-          <div class="code-grid">
-            <div><div class="code-lbl">Grafana k6 Script Logic (Token Redacted)</div><pre>const res = http.post(`${BASE_URL}/api/pizza`, JSON.stringify(profile), {
-  headers: { &#x27;Content-Type&#x27;: &#x27;application/json&#x27;, Authorization: &#x27;Token ***REDACTED***&#x27; },
-});
-const correlatedId = res.json().pizza.id;
-correlationSuccess.add(Boolean(correlatedId &amp;&amp; correlatedId &gt; 0));</pre></div>
-            <div><div class="code-lbl">Sanitized Aggregated Metrics (JSON &mdash; 0 Tokens / 0 PII)</div><pre>{
-  &quot;count&quot;: 31,
-  &quot;min&quot;: 53.7,
-  &quot;avg&quot;: 125.1,
-  &quot;med&quot;: 127.5,
-  &quot;p90&quot;: 183.7,
-  &quot;p95&quot;: 190.2,
-  &quot;p99&quot;: 193.2,
-  &quot;max&quot;: 194.1,
-  &quot;pizzas_correlated_total&quot;: 31
-}</pre></div>
-          </div>
-        </div>
-      </article>
-      <article class="card test-card passed" data-status="passed" data-tool="k6" data-category="negative">
-        <div class="test-summary" onclick="this.parentElement.classList.toggle('open')">
-          <div class="test-left">
-            <span class="tc-id">TC-04</span>
-            <span class="method-pill method-NEG">AUTH-401</span>
-            <span class="api-tag">Grafana k6</span>
-            <span class="test-title">Grafana k6 — Negative Security Guard (Unauthorized 401 Enforcement Under Load)</span>
-          </div>
-          <div class="test-right">
-            <span class="dur-pill num">p95: 50.4 ms</span>
-            <span class="status-pill passed">PASSED</span>
-            <span class="chevron no-print">&#9660;</span>
-          </div>
-        </div>
-        <div class="test-details">
-          <div class="detail-grid">
-            <div class="info-box"><div class="lbl">Load Tool &amp; Scope</div><div class="val">Grafana k6 &middot; Max 5 VUs</div></div>
-            <div class="info-box"><div class="lbl">Target Endpoint</div><div class="val mono">GET https://quickpizza.grafana.com/api/tools (No Auth Header)</div></div>
-            <div class="info-box"><div class="lbl">Expected &rarr; Observed SLA</div><div class="val mono" style="color:#34d399;">Strict 401 &amp; p95 &lt; 2000ms -&gt; p95 50.4ms (31 reqs)</div></div>
-            <div class="info-box"><div class="lbl">Avg / p95 Latency</div><div class="val mono num">40.1 ms / 50.4 ms</div></div>
-          </div>
-          <div class="callout-grid">
-            <div class="callout blue"><div class="callout-title">What This Test Checks</div><div>Sends unauthenticated requests concurrently using k6 expectedStatuses(401) callback to confirm auth middleware rejects unauthorized access cleanly with HTTP 401.</div></div>
-            <div class="callout teal"><div class="callout-title">Why It Matters</div><div>Security controls must fail closed consistently even under concurrent load—verifying fast 401 rejection prevents auth bypass regressions and latency leaks.</div></div>
-          </div>
-          <div class="assertions-title">Verified Assertions (3)</div>
-          <ul class="assertions"><li class="ok"><span class="chk">&#10004;</span><span>TC-04 status strictly 401: 31/31 passed</span></li><li class="ok"><span class="chk">&#10004;</span><span>TC-04 returns authentication failed error: 31/31 passed</span></li><li class="ok"><span class="chk">&#10004;</span><span>SLA p95 latency 50.4 ms &lt; 2000 ms threshold</span></li></ul>
-          <div class="code-grid">
-            <div><div class="code-lbl">Grafana k6 Negative Guard Logic</div><pre>const res = http.get(`${BASE_URL}/api/tools`, {
-  responseCallback: http.expectedStatuses(401),
-});
-check(res, {
-  &#x27;status strictly 401&#x27;: (r) =&gt; r.status === 401,
-  &#x27;error message verified&#x27;: () =&gt; res.json().error === &#x27;authentication failed&#x27;,
-});</pre></div>
-            <div><div class="code-lbl">Sanitized Aggregated Metrics (JSON &mdash; 0 Tokens / 0 PII)</div><pre>{
-  &quot;count&quot;: 31,
-  &quot;min&quot;: 30.1,
-  &quot;avg&quot;: 40.1,
-  &quot;med&quot;: 39.4,
-  &quot;p90&quot;: 44.4,
-  &quot;p95&quot;: 50.4,
-  &quot;p99&quot;: 79.8,
-  &quot;max&quot;: 92.1
-}</pre></div>
-          </div>
-        </div>
-      </article>
-      <article class="card test-card passed" data-status="passed" data-tool="jmeter" data-category="positive">
-        <div class="test-summary" onclick="this.parentElement.classList.toggle('open')">
-          <div class="test-left">
-            <span class="tc-id">TC-05</span>
-            <span class="method-pill method-GET">GET</span>
-            <span class="api-tag">Apache JMeter</span>
-            <span class="test-title">Apache JMeter — Application Config Endpoint Load &amp; JSONPath Assertion</span>
+            <span class="api-tag">k6 + JMeter Parity</span>
+            <span class="test-title">Public Read APIs Baseline (/api/config &amp; /api/quotes) — k6 vs JMeter Parity</span>
           </div>
           <div class="test-right">
             <span class="dur-pill num">p95: 240.8 ms</span>
@@ -637,100 +423,87 @@ check(res, {
         </div>
         <div class="test-details">
           <div class="detail-grid">
-            <div class="info-box"><div class="lbl">Load Tool &amp; Scope</div><div class="val">Apache JMeter &middot; Max 5 VUs</div></div>
-            <div class="info-box"><div class="lbl">Target Endpoint</div><div class="val mono">GET https://quickpizza.grafana.com/api/config</div></div>
-            <div class="info-box"><div class="lbl">Expected &rarr; Observed SLA</div><div class="val mono" style="color:#34d399;">200 OK &amp; p95 &lt; 2000ms -&gt; p95 240.8ms (29 reqs)</div></div>
-            <div class="info-box"><div class="lbl">Avg / p95 Latency</div><div class="val mono num">121.2 ms / 240.8 ms</div></div>
+            <div class="info-box"><div class="lbl">Load Tool &amp; Scope</div><div class="val">k6 + JMeter Parity &middot; Max 5 VUs</div></div>
+            <div class="info-box"><div class="lbl">Target Endpoint</div><div class="val mono">GET /api/config &amp; GET /api/quotes @ quickpizza.grafana.com</div></div>
+            <div class="info-box"><div class="lbl">Expected &rarr; Observed SLA</div><div class="val mono" style="color:#34d399;">200 OK &amp; p95 &lt; 2000ms -&gt; peak p95 240.8ms (119 read reqs)</div></div>
+            <div class="info-box"><div class="lbl">Avg / p95 Latency</div><div class="val mono num">65.1 ms / 240.8 ms</div></div>
           </div>
           <div class="callout-grid">
-            <div class="callout blue"><div class="callout-title">What This Test Checks</div><div>Executes the identical GET /api/config sampler across 5 JVM threads (15s ramp-up, 65s scheduler, 2500ms Constant Timer) with HTTP 200 &amp; JSONPath assertions.</div></div>
-            <div class="callout teal"><div class="callout-title">Why It Matters</div><div>Establishes an apples-to-apples baseline in Apache JMeter (the standard enterprise/public-sector load tool) against Grafana k6.</div></div>
+            <div class="callout blue"><div class="callout-title">What This Test Checks</div><div>Validates bootstrap config identity (faro_app_name) and populated quotes JSON feed across both Grafana k6 (5 VUs) and Apache JMeter (5 Threads) under an identical 2.5s think-time schedule.</div></div>
+            <div class="callout teal"><div class="callout-title">Why It Matters</div><div>Proves functional and latency parity across both engines on public read endpoints without overloading a shared cloud sandbox.</div></div>
           </div>
-          <div class="assertions-title">Verified Assertions (3)</div>
-          <ul class="assertions"><li class="ok"><span class="chk">&#10004;</span><span>All JMeter samplers passed: 29/29 (0 failures, HTTP {&#x27;200&#x27;: 29})</span></li><li class="ok"><span class="chk">&#10004;</span><span>JSONPath Assertion $.faro_app_name == &#x27;quickpizza.grafana.com&#x27; passed 100%</span></li><li class="ok"><span class="chk">&#10004;</span><span>SLA p95 latency 240.8 ms &lt; 2000 ms threshold</span></li></ul>
+          <div class="assertions-title">Verified Assertions (4)</div>
+          <ul class="assertions"><li class="ok"><span class="chk">&#10004;</span><span>k6 GET /api/config: 31 reqs, p95 67.3 ms (&lt; 2000 ms), 100% schema checks passed</span></li><li class="ok"><span class="chk">&#10004;</span><span>k6 GET /api/quotes: 31 reqs, p95 63.4 ms (&lt; 2000 ms), non-empty quotes array verified</span></li><li class="ok"><span class="chk">&#10004;</span><span>JMeter GET /api/config: 29/29 passed, p95 240.8 ms (JSONPath faro_app_name verified)</span></li><li class="ok"><span class="chk">&#10004;</span><span>JMeter GET /api/quotes: 28/28 passed, p95 91.3 ms (JSONPath $.quotes[0] verified)</span></li></ul>
           <div class="code-grid">
-            <div><div class="code-lbl">Apache JMeter Sampler &amp; Assertions (XML Summary)</div><pre>HTTPSamplerProxy: GET /api/config (keep-alive=true)
-ResponseAssertion: response_code == 200
-JSONPathAssertion: $.faro_app_name == &#x27;quickpizza.grafana.com&#x27;
-ConstantTimer: 2500 ms</pre></div>
+            <div><div class="code-lbl">Cross-Tool Read Parity Logic (k6 + JMeter)</div><pre>// k6: client.getConfig() + client.getQuotes() -&gt; check status 200 &amp; JSON schema
+// JMeter: HTTPSamplerProxy GET /api/config &amp; /api/quotes + JSONPathAssertion
+// Shared Ultra-Safe Cap: 5 VUs/Threads, 2.5s think time (~1.5 req/s)</pre></div>
             <div><div class="code-lbl">Sanitized Aggregated Metrics (JSON &mdash; 0 Tokens / 0 PII)</div><pre>{
-  &quot;count&quot;: 29,
-  &quot;passed&quot;: 29,
-  &quot;failed&quot;: 0,
-  &quot;error_pct&quot;: 0.0,
-  &quot;rps&quot;: 0.47,
-  &quot;min&quot;: 34.0,
-  &quot;avg&quot;: 121.2,
-  &quot;med&quot;: 49.0,
-  &quot;p90&quot;: 212.0,
-  &quot;p95&quot;: 240.8,
-  &quot;p99&quot;: 845.2,
-  &quot;max&quot;: 1079.0,
-  &quot;codes&quot;: {
-    &quot;200&quot;: 29
+  &quot;k6_config&quot;: {
+    &quot;count&quot;: 31,
+    &quot;min&quot;: 27.9,
+    &quot;avg&quot;: 42.2,
+    &quot;med&quot;: 38.6,
+    &quot;p90&quot;: 45.4,
+    &quot;p95&quot;: 67.3,
+    &quot;p99&quot;: 116.8,
+    &quot;max&quot;: 131.2
+  },
+  &quot;k6_quotes&quot;: {
+    &quot;count&quot;: 31,
+    &quot;min&quot;: 31.0,
+    &quot;avg&quot;: 44.2,
+    &quot;med&quot;: 42.0,
+    &quot;p90&quot;: 48.9,
+    &quot;p95&quot;: 63.4,
+    &quot;p99&quot;: 109.2,
+    &quot;max&quot;: 125.1
+  },
+  &quot;jmeter_config&quot;: {
+    &quot;count&quot;: 29,
+    &quot;passed&quot;: 29,
+    &quot;failed&quot;: 0,
+    &quot;error_pct&quot;: 0.0,
+    &quot;rps&quot;: 0.47,
+    &quot;min&quot;: 34.0,
+    &quot;avg&quot;: 121.2,
+    &quot;med&quot;: 49.0,
+    &quot;p90&quot;: 212.0,
+    &quot;p95&quot;: 240.8,
+    &quot;p99&quot;: 845.2,
+    &quot;max&quot;: 1079.0,
+    &quot;codes&quot;: {
+      &quot;200&quot;: 29
+    }
+  },
+  &quot;jmeter_quotes&quot;: {
+    &quot;count&quot;: 28,
+    &quot;passed&quot;: 28,
+    &quot;failed&quot;: 0,
+    &quot;error_pct&quot;: 0.0,
+    &quot;rps&quot;: 0.46,
+    &quot;min&quot;: 34.0,
+    &quot;avg&quot;: 52.6,
+    &quot;med&quot;: 46.0,
+    &quot;p90&quot;: 86.5,
+    &quot;p95&quot;: 91.3,
+    &quot;p99&quot;: 140.2,
+    &quot;max&quot;: 158.0,
+    &quot;codes&quot;: {
+      &quot;200&quot;: 28
+    }
   }
 }</pre></div>
           </div>
         </div>
       </article>
-      <article class="card test-card passed" data-status="passed" data-tool="jmeter" data-category="positive">
+      <article class="card test-card passed open" data-status="passed" data-tool="parity" data-category="positive">
         <div class="test-summary" onclick="this.parentElement.classList.toggle('open')">
           <div class="test-left">
-            <span class="tc-id">TC-06</span>
-            <span class="method-pill method-GET">GET</span>
-            <span class="api-tag">Apache JMeter</span>
-            <span class="test-title">Apache JMeter — Public Quotes Feed Read-Throughput &amp; JSON Validation</span>
-          </div>
-          <div class="test-right">
-            <span class="dur-pill num">p95: 91.3 ms</span>
-            <span class="status-pill passed">PASSED</span>
-            <span class="chevron no-print">&#9660;</span>
-          </div>
-        </div>
-        <div class="test-details">
-          <div class="detail-grid">
-            <div class="info-box"><div class="lbl">Load Tool &amp; Scope</div><div class="val">Apache JMeter &middot; Max 5 VUs</div></div>
-            <div class="info-box"><div class="lbl">Target Endpoint</div><div class="val mono">GET https://quickpizza.grafana.com/api/quotes</div></div>
-            <div class="info-box"><div class="lbl">Expected &rarr; Observed SLA</div><div class="val mono" style="color:#34d399;">200 OK &amp; p95 &lt; 2000ms -&gt; p95 91.3ms (28 reqs)</div></div>
-            <div class="info-box"><div class="lbl">Avg / p95 Latency</div><div class="val mono num">52.6 ms / 91.3 ms</div></div>
-          </div>
-          <div class="callout-grid">
-            <div class="callout blue"><div class="callout-title">What This Test Checks</div><div>Executes headless CLI JMeter samplers against /api/quotes with Response Code 200 and JSONPath non-empty array verification.</div></div>
-            <div class="callout teal"><div class="callout-title">Why It Matters</div><div>Confirms consistent read-API response time and zero dropped connections across JVM HttpClient thread pools.</div></div>
-          </div>
-          <div class="assertions-title">Verified Assertions (3)</div>
-          <ul class="assertions"><li class="ok"><span class="chk">&#10004;</span><span>All JMeter samplers passed: 28/28 (0 failures, HTTP {&#x27;200&#x27;: 28})</span></li><li class="ok"><span class="chk">&#10004;</span><span>JSONPath Assertion $.quotes[0] non-null passed 100%</span></li><li class="ok"><span class="chk">&#10004;</span><span>SLA p95 latency 91.3 ms &lt; 2000 ms threshold</span></li></ul>
-          <div class="code-grid">
-            <div><div class="code-lbl">Apache JMeter Sampler &amp; Assertions (XML Summary)</div><pre>HTTPSamplerProxy: GET /api/quotes (keep-alive=true)
-ResponseAssertion: response_code == 200
-JSONPathAssertion: $.quotes[0] exists (non-null)</pre></div>
-            <div><div class="code-lbl">Sanitized Aggregated Metrics (JSON &mdash; 0 Tokens / 0 PII)</div><pre>{
-  &quot;count&quot;: 28,
-  &quot;passed&quot;: 28,
-  &quot;failed&quot;: 0,
-  &quot;error_pct&quot;: 0.0,
-  &quot;rps&quot;: 0.46,
-  &quot;min&quot;: 34.0,
-  &quot;avg&quot;: 52.6,
-  &quot;med&quot;: 46.0,
-  &quot;p90&quot;: 86.5,
-  &quot;p95&quot;: 91.3,
-  &quot;p99&quot;: 140.2,
-  &quot;max&quot;: 158.0,
-  &quot;codes&quot;: {
-    &quot;200&quot;: 28
-  }
-}</pre></div>
-          </div>
-        </div>
-      </article>
-      <article class="card test-card passed" data-status="passed" data-tool="jmeter" data-category="positive">
-        <div class="test-summary" onclick="this.parentElement.classList.toggle('open')">
-          <div class="test-left">
-            <span class="tc-id">TC-07</span>
+            <span class="tc-id">S01-TC02</span>
             <span class="method-pill method-POST">POST</span>
-            <span class="api-tag">Apache JMeter</span>
-            <span class="test-title">Apache JMeter — CSV Parameterized Pizza POST &amp; JSON Extractor Correlation</span>
+            <span class="api-tag">k6 + JMeter Parity</span>
+            <span class="test-title">CSV-Parameterized POST /api/pizza &amp; Dynamic pizza.id Correlation (k6 + JMeter)</span>
           </div>
           <div class="test-right">
             <span class="dur-pill num">p95: 264.0 ms</span>
@@ -740,49 +513,60 @@ JSONPathAssertion: $.quotes[0] exists (non-null)</pre></div>
         </div>
         <div class="test-details">
           <div class="detail-grid">
-            <div class="info-box"><div class="lbl">Load Tool &amp; Scope</div><div class="val">Apache JMeter &middot; Max 5 VUs</div></div>
+            <div class="info-box"><div class="lbl">Load Tool &amp; Scope</div><div class="val">k6 + JMeter Parity &middot; Max 5 VUs</div></div>
             <div class="info-box"><div class="lbl">Target Endpoint</div><div class="val mono">POST https://quickpizza.grafana.com/api/pizza</div></div>
-            <div class="info-box"><div class="lbl">Expected &rarr; Observed SLA</div><div class="val mono" style="color:#34d399;">200 OK &amp; 100% correlation -&gt; p95 264.0ms (27 reqs)</div></div>
-            <div class="info-box"><div class="lbl">Avg / p95 Latency</div><div class="val mono num">155.6 ms / 264.0 ms</div></div>
+            <div class="info-box"><div class="lbl">Expected &rarr; Observed SLA</div><div class="val mono" style="color:#34d399;">200 OK &amp; 100% correlation -&gt; k6 190.2ms / JM 264.0ms</div></div>
+            <div class="info-box"><div class="lbl">Avg / p95 Latency</div><div class="val mono num">140.3 ms / 264.0 ms</div></div>
           </div>
           <div class="callout-grid">
-            <div class="callout blue"><div class="callout-title">What This Test Checks</div><div>Feeds dynamic synthetic parameters via JMeter CSV Data Set Config, sends JSON POST requests with Authorization header, and extracts $.pizza.id using JSONPostProcessor.</div></div>
-            <div class="callout teal"><div class="callout-title">Why It Matters</div><div>Demonstrates classic enterprise JMeter data-driven scripting (CSV parameterization + JSON correlation + assertions) matching k6&#x27;s exact workflow.</div></div>
+            <div class="callout blue"><div class="callout-title">What This Test Checks</div><div>Feeds synthetic non-PII profiles from fixtures/pizza_profiles.csv into both tools, submits authenticated POST JSON payloads, extracts pizza.id via correlation, and validates business constraints.</div></div>
+            <div class="callout teal"><div class="callout-title">Why It Matters</div><div>Verifies both load generators handle dynamic data-driven writes, JSON extraction/correlation, and business-rule assertions cleanly.</div></div>
           </div>
-          <div class="assertions-title">Verified Assertions (5)</div>
-          <ul class="assertions"><li class="ok"><span class="chk">&#10004;</span><span>All JMeter samplers passed: 27/27 (0 failures, HTTP {&#x27;200&#x27;: 27})</span></li><li class="ok"><span class="chk">&#10004;</span><span>CSV Data Set Config parameterized all POST payloads from fixtures/pizza_profiles.csv</span></li><li class="ok"><span class="chk">&#10004;</span><span>JSONPostProcessor extracted $.pizza.id correlation variable across 100% of samples</span></li><li class="ok"><span class="chk">&#10004;</span><span>JSONPath Assertions verified $.pizza.id and $.pizza.ingredients[0].name</span></li><li class="ok"><span class="chk">&#10004;</span><span>SLA p95 latency 264.0 ms &lt; 2000 ms threshold</span></li></ul>
+          <div class="assertions-title">Verified Assertions (3)</div>
+          <ul class="assertions"><li class="ok"><span class="chk">&#10004;</span><span>k6 POST /api/pizza: 31 IDs correlated (100%), p95 190.2 ms (&lt; 2000 ms)</span></li><li class="ok"><span class="chk">&#10004;</span><span>JMeter POST /api/pizza: 27/27 passed via CSVDataSet + JSONPostProcessor, p95 264.0 ms</span></li><li class="ok"><span class="chk">&#10004;</span><span>Synthetic non-PII CSV parameterization verified across both engines (0 secrets/PII embedded)</span></li></ul>
           <div class="code-grid">
-            <div><div class="code-lbl">Apache JMeter POST + JSON Extractor (Token Redacted)</div><pre>CSVDataSet: fixtures/pizza_profiles.csv (shareMode.all, recycle=true)
-HeaderManager: Content-Type: application/json | Authorization: Token ***REDACTED***
-JSONPostProcessor: correlatedPizzaId = $.pizza.id
-JSONPathAssertion: $.pizza.id &amp; $.pizza.ingredients[0].name</pre></div>
+            <div><div class="code-lbl">Data-Driven Write &amp; Correlation (Token Redacted)</div><pre>// k6: SharedArray(&#x27;fixtures/pizza_profiles.csv&#x27;) -&gt; POST /api/pizza -&gt; extract body.pizza.id
+// JMeter: CSVDataSet + HeaderManager (Token ***REDACTED***) + JSONPostProcessor ($.pizza.id)</pre></div>
             <div><div class="code-lbl">Sanitized Aggregated Metrics (JSON &mdash; 0 Tokens / 0 PII)</div><pre>{
-  &quot;count&quot;: 27,
-  &quot;passed&quot;: 27,
-  &quot;failed&quot;: 0,
-  &quot;error_pct&quot;: 0.0,
-  &quot;rps&quot;: 0.44,
-  &quot;min&quot;: 50.0,
-  &quot;avg&quot;: 155.6,
-  &quot;med&quot;: 156.0,
-  &quot;p90&quot;: 226.8,
-  &quot;p95&quot;: 264.0,
-  &quot;p99&quot;: 271.4,
-  &quot;max&quot;: 274.0,
-  &quot;codes&quot;: {
-    &quot;200&quot;: 27
+  &quot;k6_pizza&quot;: {
+    &quot;count&quot;: 31,
+    &quot;min&quot;: 53.7,
+    &quot;avg&quot;: 125.1,
+    &quot;med&quot;: 127.5,
+    &quot;p90&quot;: 183.7,
+    &quot;p95&quot;: 190.2,
+    &quot;p99&quot;: 193.2,
+    &quot;max&quot;: 194.1,
+    &quot;pizzas_correlated_total&quot;: 31
+  },
+  &quot;jmeter_pizza&quot;: {
+    &quot;count&quot;: 27,
+    &quot;passed&quot;: 27,
+    &quot;failed&quot;: 0,
+    &quot;error_pct&quot;: 0.0,
+    &quot;rps&quot;: 0.44,
+    &quot;min&quot;: 50.0,
+    &quot;avg&quot;: 155.6,
+    &quot;med&quot;: 156.0,
+    &quot;p90&quot;: 226.8,
+    &quot;p95&quot;: 264.0,
+    &quot;p99&quot;: 271.4,
+    &quot;max&quot;: 274.0,
+    &quot;codes&quot;: {
+      &quot;200&quot;: 27
+    }
   }
 }</pre></div>
           </div>
         </div>
       </article>
-      <article class="card test-card passed" data-status="passed" data-tool="jmeter" data-category="negative">
+      <article class="card test-card passed" data-status="passed" data-tool="parity" data-category="negative">
         <div class="test-summary" onclick="this.parentElement.classList.toggle('open')">
           <div class="test-left">
-            <span class="tc-id">TC-08</span>
+            <span class="tc-id">S01-TC03</span>
             <span class="method-pill method-NEG">AUTH-401</span>
-            <span class="api-tag">Apache JMeter</span>
-            <span class="test-title">Apache JMeter — Negative Security Guard (Unauthorized 401 Enforcement)</span>
+            <span class="api-tag">k6 + JMeter Parity</span>
+            <span class="test-title">Fail-Closed 401 Unauthorized Enforcement Under Load (k6 + JMeter)</span>
           </div>
           <div class="test-right">
             <span class="dur-pill num">p95: 171.0 ms</span>
@@ -792,36 +576,47 @@ JSONPathAssertion: $.pizza.id &amp; $.pizza.ingredients[0].name</pre></div>
         </div>
         <div class="test-details">
           <div class="detail-grid">
-            <div class="info-box"><div class="lbl">Load Tool &amp; Scope</div><div class="val">Apache JMeter &middot; Max 5 VUs</div></div>
+            <div class="info-box"><div class="lbl">Load Tool &amp; Scope</div><div class="val">k6 + JMeter Parity &middot; Max 5 VUs</div></div>
             <div class="info-box"><div class="lbl">Target Endpoint</div><div class="val mono">GET https://quickpizza.grafana.com/api/tools (No Auth Header)</div></div>
-            <div class="info-box"><div class="lbl">Expected &rarr; Observed SLA</div><div class="val mono" style="color:#34d399;">Strict 401 &amp; p95 &lt; 2000ms -&gt; p95 171.0ms (26 reqs)</div></div>
-            <div class="info-box"><div class="lbl">Avg / p95 Latency</div><div class="val mono num">65.2 ms / 171.0 ms</div></div>
+            <div class="info-box"><div class="lbl">Expected &rarr; Observed SLA</div><div class="val mono" style="color:#34d399;">Strict 401 &amp; 0 false errors -&gt; k6 50.4ms / JM 171.0ms</div></div>
+            <div class="info-box"><div class="lbl">Avg / p95 Latency</div><div class="val mono num">52.7 ms / 171.0 ms</div></div>
           </div>
           <div class="callout-grid">
-            <div class="callout blue"><div class="callout-title">What This Test Checks</div><div>Uses JMeter ResponseAssertion with Ignore Status (assume_success=true) to assert exact HTTP 401 status and JSON error string without falsely flagging failures.</div></div>
-            <div class="callout teal"><div class="callout-title">Why It Matters</div><div>Validates authentication boundary enforcement under JMeter multi-threaded concurrency and proves proper negative-test assertion handling.</div></div>
+            <div class="callout blue"><div class="callout-title">What This Test Checks</div><div>Sends unauthenticated requests concurrently using k6 expectedStatuses(401) and JMeter ResponseAssertion (assume_success=true) to confirm clean HTTP 401 rejection.</div></div>
+            <div class="callout teal"><div class="callout-title">Why It Matters</div><div>Ensures authentication boundaries fail closed consistently under load and proves proper negative-status configuration in both tools.</div></div>
           </div>
-          <div class="assertions-title">Verified Assertions (4)</div>
-          <ul class="assertions"><li class="ok"><span class="chk">&#10004;</span><span>All JMeter samplers passed: 26/26 (0 failures, HTTP {&#x27;401&#x27;: 26})</span></li><li class="ok"><span class="chk">&#10004;</span><span>ResponseAssertion (assume_success=true) strictly verified HTTP 401 Unauthorized</span></li><li class="ok"><span class="chk">&#10004;</span><span>JSONPath Assertion $.error == &#x27;authentication failed&#x27; passed 100%</span></li><li class="ok"><span class="chk">&#10004;</span><span>SLA p95 latency 171.0 ms &lt; 2000 ms threshold</span></li></ul>
+          <div class="assertions-title">Verified Assertions (3)</div>
+          <ul class="assertions"><li class="ok"><span class="chk">&#10004;</span><span>k6 GET /api/tools (no token): 31 reqs strictly 401, p95 50.4 ms (&lt; 2000 ms)</span></li><li class="ok"><span class="chk">&#10004;</span><span>JMeter GET /api/tools (no token): 26/26 strictly 401 ({&#x27;401&#x27;: 26}), p95 171.0 ms</span></li><li class="ok"><span class="chk">&#10004;</span><span>Both tools recorded 0% unexpected error rate while verifying $.error == &#x27;authentication failed&#x27;</span></li></ul>
           <div class="code-grid">
-            <div><div class="code-lbl">Apache JMeter Negative 401 Assertion</div><pre>HTTPSamplerProxy: GET /api/tools (no Authorization header)
-ResponseAssertion: response_code == 401 (assume_success=true)
-JSONPathAssertion: $.error == &#x27;authentication failed&#x27;</pre></div>
+            <div><div class="code-lbl">Cross-Tool Negative 401 Guard</div><pre>// k6: http.get(&#x27;/api/tools&#x27;, { responseCallback: http.expectedStatuses(401) })
+// JMeter: ResponseAssertion (code == 401, assume_success=true) + JSONPath $.error</pre></div>
             <div><div class="code-lbl">Sanitized Aggregated Metrics (JSON &mdash; 0 Tokens / 0 PII)</div><pre>{
-  &quot;count&quot;: 26,
-  &quot;passed&quot;: 26,
-  &quot;failed&quot;: 0,
-  &quot;error_pct&quot;: 0.0,
-  &quot;rps&quot;: 0.42,
-  &quot;min&quot;: 34.0,
-  &quot;avg&quot;: 65.2,
-  &quot;med&quot;: 46.0,
-  &quot;p90&quot;: 129.0,
-  &quot;p95&quot;: 171.0,
-  &quot;p99&quot;: 210.2,
-  &quot;max&quot;: 222.0,
-  &quot;codes&quot;: {
-    &quot;401&quot;: 26
+  &quot;k6_unauth_401&quot;: {
+    &quot;count&quot;: 31,
+    &quot;min&quot;: 30.1,
+    &quot;avg&quot;: 40.1,
+    &quot;med&quot;: 39.4,
+    &quot;p90&quot;: 44.4,
+    &quot;p95&quot;: 50.4,
+    &quot;p99&quot;: 79.8,
+    &quot;max&quot;: 92.1
+  },
+  &quot;jmeter_unauth_401&quot;: {
+    &quot;count&quot;: 26,
+    &quot;passed&quot;: 26,
+    &quot;failed&quot;: 0,
+    &quot;error_pct&quot;: 0.0,
+    &quot;rps&quot;: 0.42,
+    &quot;min&quot;: 34.0,
+    &quot;avg&quot;: 65.2,
+    &quot;med&quot;: 46.0,
+    &quot;p90&quot;: 129.0,
+    &quot;p95&quot;: 171.0,
+    &quot;p99&quot;: 210.2,
+    &quot;max&quot;: 222.0,
+    &quot;codes&quot;: {
+      &quot;401&quot;: 26
+    }
   }
 }</pre></div>
           </div>
@@ -840,9 +635,10 @@ JSONPathAssertion: $.error == &#x27;authentication failed&#x27;</pre></div>
       document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
       btn.classList.add('active');
       document.querySelectorAll('.test-card').forEach(card => {
+        const st = card.getAttribute('data-status');
         const tool = card.getAttribute('data-tool');
         const cat = card.getAttribute('data-category');
-        const show = (filter === 'all') || (tool === filter) || (cat === filter);
+        const show = (filter === 'all') || (st === filter) || (tool === filter) || (cat === filter);
         card.style.display = show ? 'block' : 'none';
       });
     }
@@ -854,9 +650,9 @@ JSONPathAssertion: $.error == &#x27;authentication failed&#x27;</pre></div>
     c1.setOption({
       tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
       legend: { textStyle: { color: '#cbd5e1', fontSize: 11 }, top: 0 },
-      grid: { left: 24, right: 24, top: 34, bottom: 20, containLabel: true },
+      grid: { left: 26, right: 24, top: 48, bottom: 20, containLabel: true },
       xAxis: { type: 'category', data: ["Min", "p50 (Med)", "Avg", "p90", "p95", "p99"], axisLabel: { color: '#cbd5e1', fontSize: 11, interval: 0 }, axisLine: { lineStyle: { color: '#334155' } } },
-      yAxis: Object.assign({ type: 'value', name: 'ms', nameTextStyle: { color: '#94a3b8' } }, axisStyle, splitStyle),
+      yAxis: Object.assign({ type: 'value', name: 'ms', nameGap: 14, nameTextStyle: { color: '#94a3b8' } }, axisStyle, splitStyle),
       series: [
         { name: 'Grafana k6', type: 'bar', data: [27.9, 42.2, 62.9, 131.0, 149.8, 190.7], itemStyle: { color: '#38bdf8', borderRadius: [4, 4, 0, 0] } },
         { name: 'Apache JMeter', type: 'bar', data: [34.0, 49.5, 99.0, 181.3, 229.7, 273.1], itemStyle: { color: '#2dd4bf', borderRadius: [4, 4, 0, 0] } }
@@ -867,9 +663,9 @@ JSONPathAssertion: $.error == &#x27;authentication failed&#x27;</pre></div>
     c2.setOption({
       tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
       legend: { textStyle: { color: '#cbd5e1', fontSize: 11 }, top: 0 },
-      grid: { left: 24, right: 24, top: 34, bottom: 24, containLabel: true },
+      grid: { left: 26, right: 24, top: 48, bottom: 24, containLabel: true },
       xAxis: { type: 'category', data: ["GET /api/config", "GET /api/quotes", "POST /api/pizza", "GET /api/tools (401)"], axisLabel: { color: '#cbd5e1', fontSize: 10, interval: 0, rotate: 12 }, axisLine: { lineStyle: { color: '#334155' } } },
-      yAxis: Object.assign({ type: 'value', name: 'ms', nameTextStyle: { color: '#94a3b8' } }, axisStyle, splitStyle),
+      yAxis: Object.assign({ type: 'value', name: 'ms', nameGap: 14, nameTextStyle: { color: '#94a3b8' } }, axisStyle, splitStyle),
       series: [
         { name: 'k6 p95', type: 'bar', data: [67.3, 63.4, 190.2, 50.4], itemStyle: { color: '#818cf8', borderRadius: [4, 4, 0, 0] } },
         { name: 'JMeter p95', type: 'bar', data: [240.8, 91.3, 264.0, 171.0], itemStyle: { color: '#10b981', borderRadius: [4, 4, 0, 0] } }
@@ -880,9 +676,9 @@ JSONPathAssertion: $.error == &#x27;authentication failed&#x27;</pre></div>
     c3.setOption({
       tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
       legend: { textStyle: { color: '#cbd5e1', fontSize: 11 }, top: 0 },
-      grid: { left: 24, right: 24, top: 34, bottom: 24, containLabel: true },
+      grid: { left: 26, right: 24, top: 48, bottom: 24, containLabel: true },
       xAxis: { type: 'category', data: ["GET /api/config", "GET /api/quotes", "POST /api/pizza", "GET /api/tools (401)"], axisLabel: { color: '#cbd5e1', fontSize: 10, interval: 0, rotate: 12 }, axisLine: { lineStyle: { color: '#334155' } } },
-      yAxis: Object.assign({ type: 'value', name: 'reqs', nameTextStyle: { color: '#94a3b8' } }, axisStyle, splitStyle),
+      yAxis: Object.assign({ type: 'value', name: 'reqs', nameGap: 14, nameTextStyle: { color: '#94a3b8' } }, axisStyle, splitStyle),
       series: [
         { name: 'k6 Reqs', type: 'bar', data: [31, 31, 31, 31], itemStyle: { color: '#38bdf8', borderRadius: [4, 4, 0, 0] } },
         { name: 'JMeter Reqs', type: 'bar', data: [29, 28, 27, 26], itemStyle: { color: '#2dd4bf', borderRadius: [4, 4, 0, 0] } }

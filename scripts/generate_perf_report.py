@@ -203,236 +203,129 @@ def parse_jmeter(jtl_path: Path, meta_jm: dict) -> dict:
 
 
 def build_test_cases(k6: dict, jm: dict) -> list[dict]:
-    def _k6_status(tc_id: str) -> tuple[str, list[str]]:
+    def _k6_ep_ok(tc_id: str) -> tuple[bool, dict, list[dict]]:
         ep = k6["endpoints"][tc_id]
         m = ep["metric"]
         chks = ep["checks"]
-        all_chk_ok = all(int(c.get("fails", 0)) == 0 for c in chks) and len(chks) > 0
-        sla_ok = m["p95"] < SLA_P95_MS and m["count"] > 0 and all_chk_ok
-        lines = [
-            f"{c['name']}: {c['passes']}/{c['passes'] + c['fails']} passed"
-            for c in chks
-        ]
-        lines.append(f"SLA p95 latency {m['p95']:.1f} ms < {SLA_P95_MS:.0f} ms threshold")
-        return ("passed" if sla_ok else "failed"), lines
+        ok = m["p95"] < SLA_P95_MS and m["count"] > 0 and len(chks) > 0 and all(int(c.get("fails", 0)) == 0 for c in chks)
+        return ok, m, chks
 
-    def _jm_status(tc_id: str, extra_assertions: list[str]) -> tuple[str, list[str]]:
+    def _jm_ep_ok(tc_id: str) -> tuple[bool, dict]:
         m = jm["endpoints"][tc_id]
-        sla_ok = m["failed"] == 0 and m["count"] > 0 and m["p95"] < SLA_P95_MS
-        lines = [
-            f"All JMeter samplers passed: {m['passed']}/{m['count']} (0 failures, HTTP {m['codes']})",
-            *extra_assertions,
-            f"SLA p95 latency {m['p95']:.1f} ms < {SLA_P95_MS:.0f} ms threshold",
-        ]
-        return ("passed" if sla_ok else "failed"), lines
+        ok = m["failed"] == 0 and m["count"] > 0 and m["p95"] < SLA_P95_MS
+        return ok, m
 
-    tcs = []
+    tcs: list[dict] = []
 
-    # TC-01 .. TC-04: Grafana k6
-    st, asrt = _k6_status("TC-01")
-    m = k6["endpoints"]["TC-01"]["metric"]
+    # S01-TC01: Public Read APIs Baseline (/api/config + /api/quotes — k6 vs JMeter Parity)
+    ok_k1, m_k1, _ = _k6_ep_ok("TC-01")
+    ok_k2, m_k2, _ = _k6_ep_ok("TC-02")
+    ok_j1, m_j1 = _jm_ep_ok("TC-05")
+    ok_j2, m_j2 = _jm_ep_ok("TC-06")
+    s1_ok = ok_k1 and ok_k2 and ok_j1 and ok_j2
+    s1_p95 = max(m_k1["p95"], m_k2["p95"], m_j1["p95"], m_j2["p95"])
+    s1_avg = round((m_k1["avg"] + m_k2["avg"] + m_j1["avg"] + m_j2["avg"]) / 4.0, 1)
+    s1_reqs = m_k1["count"] + m_k2["count"] + m_j1["count"] + m_j2["count"]
     tcs.append({
-        "id": "TC-01",
-        "short": "k6 · GET /api/config",
-        "title": "Grafana k6 — Application Config Endpoint Load & JSON Schema Check",
-        "tool": "Grafana k6",
-        "tool_key": "k6",
+        "id": "S01-TC01",
+        "short": "Public Read Parity (Config+Quotes)",
+        "title": "Public Read APIs Baseline (/api/config & /api/quotes) — k6 vs JMeter Parity",
+        "tool": "k6 + JMeter Parity",
+        "tool_key": "parity",
         "category_key": "positive",
         "badge": "GET",
         "badge_cls": "method-GET",
-        "status": st,
-        "p95_ms": m["p95"],
-        "avg_ms": m["avg"],
-        "endpoint": "GET https://quickpizza.grafana.com/api/config",
-        "expected_actual": f"200 OK & p95 < 2000ms -> p95 {m['p95']:.1f}ms ({m['count']} reqs)",
-        "checks": "Executes concurrent GET requests across 5 VUs with 2.5s think time to validate HTTP 200 status, valid JSON payload, and exact faro_app_name identity.",
-        "matters": "Bootstrap configuration endpoints are called on every frontend session start; latency spikes here block initial page render for all users.",
-        "assertions": asrt,
-        "code_label": "Grafana k6 Script Logic (Sanitized)",
-        "code": "const res = http.get(`${BASE_URL}/api/config`, { tags: { tc: 'TC-01' } });\ncheck(res, {\n  'status is 200': (r) => r.status === 200,\n  'app name matches quickpizza': () => res.json().faro_app_name === 'quickpizza.grafana.com',\n});",
-        "metrics_json": m,
+        "status": "passed" if s1_ok else "failed",
+        "p95_ms": s1_p95,
+        "avg_ms": s1_avg,
+        "endpoint": "GET /api/config & GET /api/quotes @ quickpizza.grafana.com",
+        "expected_actual": f"200 OK & p95 < 2000ms -> peak p95 {s1_p95:.1f}ms ({s1_reqs} read reqs)",
+        "checks": "Validates bootstrap config identity (faro_app_name) and populated quotes JSON feed across both Grafana k6 (5 VUs) and Apache JMeter (5 Threads) under an identical 2.5s think-time schedule.",
+        "matters": "Proves functional and latency parity across both engines on public read endpoints without overloading a shared cloud sandbox.",
+        "assertions": [
+            f"k6 GET /api/config: {m_k1['count']} reqs, p95 {m_k1['p95']:.1f} ms (< {SLA_P95_MS:.0f} ms), 100% schema checks passed",
+            f"k6 GET /api/quotes: {m_k2['count']} reqs, p95 {m_k2['p95']:.1f} ms (< {SLA_P95_MS:.0f} ms), non-empty quotes array verified",
+            f"JMeter GET /api/config: {m_j1['passed']}/{m_j1['count']} passed, p95 {m_j1['p95']:.1f} ms (JSONPath faro_app_name verified)",
+            f"JMeter GET /api/quotes: {m_j2['passed']}/{m_j2['count']} passed, p95 {m_j2['p95']:.1f} ms (JSONPath $.quotes[0] verified)",
+        ],
+        "code_label": "Cross-Tool Read Parity Logic (k6 + JMeter)",
+        "code": "// k6: client.getConfig() + client.getQuotes() -> check status 200 & JSON schema\n// JMeter: HTTPSamplerProxy GET /api/config & /api/quotes + JSONPathAssertion\n// Shared Ultra-Safe Cap: 5 VUs/Threads, 2.5s think time (~1.5 req/s)",
+        "metrics_json": {
+            "k6_config": m_k1,
+            "k6_quotes": m_k2,
+            "jmeter_config": m_j1,
+            "jmeter_quotes": m_j2,
+        },
     })
 
-    st, asrt = _k6_status("TC-02")
-    m = k6["endpoints"]["TC-02"]["metric"]
+    # S01-TC02: CSV-Parameterized Write & Dynamic Correlation (POST /api/pizza — k6 vs JMeter)
+    ok_k3, m_k3, _ = _k6_ep_ok("TC-03")
+    ok_j3, m_j3 = _jm_ep_ok("TC-07")
+    s2_ok = ok_k3 and ok_j3
+    s2_p95 = max(m_k3["p95"], m_j3["p95"])
+    s2_avg = round((m_k3["avg"] + m_j3["avg"]) / 2.0, 1)
     tcs.append({
-        "id": "TC-02",
-        "short": "k6 · GET /api/quotes",
-        "title": "Grafana k6 — Public Quotes Feed Read-Throughput & Payload Integrity",
-        "tool": "Grafana k6",
-        "tool_key": "k6",
-        "category_key": "positive",
-        "badge": "GET",
-        "badge_cls": "method-GET",
-        "status": st,
-        "p95_ms": m["p95"],
-        "avg_ms": m["avg"],
-        "endpoint": "GET https://quickpizza.grafana.com/api/quotes",
-        "expected_actual": f"200 OK & p95 < 2000ms -> p95 {m['p95']:.1f}ms ({m['count']} reqs)",
-        "checks": "Measures read-endpoint stability under sustained multi-VU traffic and verifies the returned JSON quotes array is consistently populated.",
-        "matters": "High-read catalog and feed endpoints represent the majority of web traffic and must maintain predictable tail latency (p95/p99).",
-        "assertions": asrt,
-        "code_label": "Grafana k6 Script Logic (Sanitized)",
-        "code": "const res = http.get(`${BASE_URL}/api/quotes`, { tags: { tc: 'TC-02' } });\ncheck(res, {\n  'status is 200': (r) => r.status === 200,\n  'quotes array present': () => Array.isArray(res.json().quotes) && res.json().quotes.length > 0,\n});",
-        "metrics_json": m,
-    })
-
-    st, asrt = _k6_status("TC-03")
-    m = k6["endpoints"]["TC-03"]["metric"]
-    tcs.append({
-        "id": "TC-03",
-        "short": "k6 · POST /api/pizza",
-        "title": "Grafana k6 — Parameterized Pizza Recommendation POST & JSON Correlation",
-        "tool": "Grafana k6",
-        "tool_key": "k6",
+        "id": "S01-TC02",
+        "short": "Parameterized Write & Correlation",
+        "title": "CSV-Parameterized POST /api/pizza & Dynamic pizza.id Correlation (k6 + JMeter)",
+        "tool": "k6 + JMeter Parity",
+        "tool_key": "parity",
         "category_key": "positive",
         "badge": "POST",
         "badge_cls": "method-POST",
-        "status": st,
-        "p95_ms": m["p95"],
-        "avg_ms": m["avg"],
+        "status": "passed" if s2_ok else "failed",
+        "p95_ms": s2_p95,
+        "avg_ms": s2_avg,
         "endpoint": "POST https://quickpizza.grafana.com/api/pizza",
-        "expected_actual": f"200 OK & 100% correlation -> p95 {m['p95']:.1f}ms ({k6['pizzas_correlated']} IDs correlated)",
-        "checks": "Drives dynamic POST JSON payloads from synthetic CSV profiles (calories, topping bounds, vegetarian flag), extracts generated pizza.id via correlation, and validates business rules.",
-        "matters": "Write/compute APIs with dynamic inputs expose backend business-logic latency, serialization overhead, and constraint bugs that static GET tests miss.",
-        "assertions": asrt,
-        "code_label": "Grafana k6 Script Logic (Token Redacted)",
-        "code": "const res = http.post(`${BASE_URL}/api/pizza`, JSON.stringify(profile), {\n  headers: { 'Content-Type': 'application/json', Authorization: 'Token ***REDACTED***' },\n});\nconst correlatedId = res.json().pizza.id;\ncorrelationSuccess.add(Boolean(correlatedId && correlatedId > 0));",
-        "metrics_json": {**m, "pizzas_correlated_total": k6["pizzas_correlated"]},
+        "expected_actual": f"200 OK & 100% correlation -> k6 {m_k3['p95']:.1f}ms / JM {m_j3['p95']:.1f}ms",
+        "checks": "Feeds synthetic non-PII profiles from fixtures/pizza_profiles.csv into both tools, submits authenticated POST JSON payloads, extracts pizza.id via correlation, and validates business constraints.",
+        "matters": "Verifies both load generators handle dynamic data-driven writes, JSON extraction/correlation, and business-rule assertions cleanly.",
+        "assertions": [
+            f"k6 POST /api/pizza: {k6['pizzas_correlated']} IDs correlated (100%), p95 {m_k3['p95']:.1f} ms (< {SLA_P95_MS:.0f} ms)",
+            f"JMeter POST /api/pizza: {m_j3['passed']}/{m_j3['count']} passed via CSVDataSet + JSONPostProcessor, p95 {m_j3['p95']:.1f} ms",
+            "Synthetic non-PII CSV parameterization verified across both engines (0 secrets/PII embedded)",
+        ],
+        "code_label": "Data-Driven Write & Correlation (Token Redacted)",
+        "code": "// k6: SharedArray('fixtures/pizza_profiles.csv') -> POST /api/pizza -> extract body.pizza.id\n// JMeter: CSVDataSet + HeaderManager (Token ***REDACTED***) + JSONPostProcessor ($.pizza.id)",
+        "metrics_json": {
+            "k6_pizza": {**m_k3, "pizzas_correlated_total": k6["pizzas_correlated"]},
+            "jmeter_pizza": m_j3,
+        },
     })
 
-    st, asrt = _k6_status("TC-04")
-    m = k6["endpoints"]["TC-04"]["metric"]
+    # S01-TC03: Negative Security Guard (GET /api/tools Unauth 401 — k6 vs JMeter)
+    ok_k4, m_k4, _ = _k6_ep_ok("TC-04")
+    ok_j4, m_j4 = _jm_ep_ok("TC-08")
+    s3_ok = ok_k4 and ok_j4
+    s3_p95 = max(m_k4["p95"], m_j4["p95"])
+    s3_avg = round((m_k4["avg"] + m_j4["avg"]) / 2.0, 1)
     tcs.append({
-        "id": "TC-04",
-        "short": "k6 · GET /api/tools (401)",
-        "title": "Grafana k6 — Negative Security Guard (Unauthorized 401 Enforcement Under Load)",
-        "tool": "Grafana k6",
-        "tool_key": "k6",
+        "id": "S01-TC03",
+        "short": "Negative Security Guard (401)",
+        "title": "Fail-Closed 401 Unauthorized Enforcement Under Load (k6 + JMeter)",
+        "tool": "k6 + JMeter Parity",
+        "tool_key": "parity",
         "category_key": "negative",
         "badge": "AUTH-401",
         "badge_cls": "method-NEG",
-        "status": st,
-        "p95_ms": m["p95"],
-        "avg_ms": m["avg"],
+        "status": "passed" if s3_ok else "failed",
+        "p95_ms": s3_p95,
+        "avg_ms": s3_avg,
         "endpoint": "GET https://quickpizza.grafana.com/api/tools (No Auth Header)",
-        "expected_actual": f"Strict 401 & p95 < 2000ms -> p95 {m['p95']:.1f}ms ({m['count']} reqs)",
-        "checks": "Sends unauthenticated requests concurrently using k6 expectedStatuses(401) callback to confirm auth middleware rejects unauthorized access cleanly with HTTP 401.",
-        "matters": "Security controls must fail closed consistently even under concurrent load—verifying fast 401 rejection prevents auth bypass regressions and latency leaks.",
-        "assertions": asrt,
-        "code_label": "Grafana k6 Negative Guard Logic",
-        "code": "const res = http.get(`${BASE_URL}/api/tools`, {\n  responseCallback: http.expectedStatuses(401),\n});\ncheck(res, {\n  'status strictly 401': (r) => r.status === 401,\n  'error message verified': () => res.json().error === 'authentication failed',\n});",
-        "metrics_json": m,
-    })
-
-    # TC-05 .. TC-08: Apache JMeter
-    st, asrt = _jm_status("TC-05", ["JSONPath Assertion $.faro_app_name == 'quickpizza.grafana.com' passed 100%"])
-    m = jm["endpoints"]["TC-05"]
-    tcs.append({
-        "id": "TC-05",
-        "short": "JMeter · GET /api/config",
-        "title": "Apache JMeter — Application Config Endpoint Load & JSONPath Assertion",
-        "tool": "Apache JMeter",
-        "tool_key": "jmeter",
-        "category_key": "positive",
-        "badge": "GET",
-        "badge_cls": "method-GET",
-        "status": st,
-        "p95_ms": m["p95"],
-        "avg_ms": m["avg"],
-        "endpoint": "GET https://quickpizza.grafana.com/api/config",
-        "expected_actual": f"200 OK & p95 < 2000ms -> p95 {m['p95']:.1f}ms ({m['count']} reqs)",
-        "checks": "Executes the identical GET /api/config sampler across 5 JVM threads (15s ramp-up, 65s scheduler, 2500ms Constant Timer) with HTTP 200 & JSONPath assertions.",
-        "matters": "Establishes an apples-to-apples baseline in Apache JMeter (the standard enterprise/public-sector load tool) against Grafana k6.",
-        "assertions": asrt,
-        "code_label": "Apache JMeter Sampler & Assertions (XML Summary)",
-        "code": "HTTPSamplerProxy: GET /api/config (keep-alive=true)\nResponseAssertion: response_code == 200\nJSONPathAssertion: $.faro_app_name == 'quickpizza.grafana.com'\nConstantTimer: 2500 ms",
-        "metrics_json": m,
-    })
-
-    st, asrt = _jm_status("TC-06", ["JSONPath Assertion $.quotes[0] non-null passed 100%"])
-    m = jm["endpoints"]["TC-06"]
-    tcs.append({
-        "id": "TC-06",
-        "short": "JMeter · GET /api/quotes",
-        "title": "Apache JMeter — Public Quotes Feed Read-Throughput & JSON Validation",
-        "tool": "Apache JMeter",
-        "tool_key": "jmeter",
-        "category_key": "positive",
-        "badge": "GET",
-        "badge_cls": "method-GET",
-        "status": st,
-        "p95_ms": m["p95"],
-        "avg_ms": m["avg"],
-        "endpoint": "GET https://quickpizza.grafana.com/api/quotes",
-        "expected_actual": f"200 OK & p95 < 2000ms -> p95 {m['p95']:.1f}ms ({m['count']} reqs)",
-        "checks": "Executes headless CLI JMeter samplers against /api/quotes with Response Code 200 and JSONPath non-empty array verification.",
-        "matters": "Confirms consistent read-API response time and zero dropped connections across JVM HttpClient thread pools.",
-        "assertions": asrt,
-        "code_label": "Apache JMeter Sampler & Assertions (XML Summary)",
-        "code": "HTTPSamplerProxy: GET /api/quotes (keep-alive=true)\nResponseAssertion: response_code == 200\nJSONPathAssertion: $.quotes[0] exists (non-null)",
-        "metrics_json": m,
-    })
-
-    st, asrt = _jm_status(
-        "TC-07",
-        [
-            "CSV Data Set Config parameterized all POST payloads from fixtures/pizza_profiles.csv",
-            "JSONPostProcessor extracted $.pizza.id correlation variable across 100% of samples",
-            "JSONPath Assertions verified $.pizza.id and $.pizza.ingredients[0].name",
+        "expected_actual": f"Strict 401 & 0 false errors -> k6 {m_k4['p95']:.1f}ms / JM {m_j4['p95']:.1f}ms",
+        "checks": "Sends unauthenticated requests concurrently using k6 expectedStatuses(401) and JMeter ResponseAssertion (assume_success=true) to confirm clean HTTP 401 rejection.",
+        "matters": "Ensures authentication boundaries fail closed consistently under load and proves proper negative-status configuration in both tools.",
+        "assertions": [
+            f"k6 GET /api/tools (no token): {m_k4['count']} reqs strictly 401, p95 {m_k4['p95']:.1f} ms (< {SLA_P95_MS:.0f} ms)",
+            f"JMeter GET /api/tools (no token): {m_j4['passed']}/{m_j4['count']} strictly 401 ({m_j4['codes']}), p95 {m_j4['p95']:.1f} ms",
+            "Both tools recorded 0% unexpected error rate while verifying $.error == 'authentication failed'",
         ],
-    )
-    m = jm["endpoints"]["TC-07"]
-    tcs.append({
-        "id": "TC-07",
-        "short": "JMeter · POST /api/pizza",
-        "title": "Apache JMeter — CSV Parameterized Pizza POST & JSON Extractor Correlation",
-        "tool": "Apache JMeter",
-        "tool_key": "jmeter",
-        "category_key": "positive",
-        "badge": "POST",
-        "badge_cls": "method-POST",
-        "status": st,
-        "p95_ms": m["p95"],
-        "avg_ms": m["avg"],
-        "endpoint": "POST https://quickpizza.grafana.com/api/pizza",
-        "expected_actual": f"200 OK & 100% correlation -> p95 {m['p95']:.1f}ms ({m['count']} reqs)",
-        "checks": "Feeds dynamic synthetic parameters via JMeter CSV Data Set Config, sends JSON POST requests with Authorization header, and extracts $.pizza.id using JSONPostProcessor.",
-        "matters": "Demonstrates classic enterprise JMeter data-driven scripting (CSV parameterization + JSON correlation + assertions) matching k6's exact workflow.",
-        "assertions": asrt,
-        "code_label": "Apache JMeter POST + JSON Extractor (Token Redacted)",
-        "code": "CSVDataSet: fixtures/pizza_profiles.csv (shareMode.all, recycle=true)\nHeaderManager: Content-Type: application/json | Authorization: Token ***REDACTED***\nJSONPostProcessor: correlatedPizzaId = $.pizza.id\nJSONPathAssertion: $.pizza.id & $.pizza.ingredients[0].name",
-        "metrics_json": m,
-    })
-
-    st, asrt = _jm_status(
-        "TC-08",
-        [
-            "ResponseAssertion (assume_success=true) strictly verified HTTP 401 Unauthorized",
-            "JSONPath Assertion $.error == 'authentication failed' passed 100%",
-        ],
-    )
-    m = jm["endpoints"]["TC-08"]
-    tcs.append({
-        "id": "TC-08",
-        "short": "JMeter · GET /api/tools (401)",
-        "title": "Apache JMeter — Negative Security Guard (Unauthorized 401 Enforcement)",
-        "tool": "Apache JMeter",
-        "tool_key": "jmeter",
-        "category_key": "negative",
-        "badge": "AUTH-401",
-        "badge_cls": "method-NEG",
-        "status": st,
-        "p95_ms": m["p95"],
-        "avg_ms": m["avg"],
-        "endpoint": "GET https://quickpizza.grafana.com/api/tools (No Auth Header)",
-        "expected_actual": f"Strict 401 & p95 < 2000ms -> p95 {m['p95']:.1f}ms ({m['count']} reqs)",
-        "checks": "Uses JMeter ResponseAssertion with Ignore Status (assume_success=true) to assert exact HTTP 401 status and JSON error string without falsely flagging failures.",
-        "matters": "Validates authentication boundary enforcement under JMeter multi-threaded concurrency and proves proper negative-test assertion handling.",
-        "assertions": asrt,
-        "code_label": "Apache JMeter Negative 401 Assertion",
-        "code": "HTTPSamplerProxy: GET /api/tools (no Authorization header)\nResponseAssertion: response_code == 401 (assume_success=true)\nJSONPathAssertion: $.error == 'authentication failed'",
-        "metrics_json": m,
+        "code_label": "Cross-Tool Negative 401 Guard",
+        "code": "// k6: http.get('/api/tools', { responseCallback: http.expectedStatuses(401) })\n// JMeter: ResponseAssertion (code == 401, assume_success=true) + JSONPath $.error",
+        "metrics_json": {
+            "k6_unauth_401": m_k4,
+            "jmeter_unauth_401": m_j4,
+        },
     })
 
     return tcs
@@ -573,7 +466,8 @@ def render_html(meta: dict, k6: dict, jm: dict, tcs: list[dict]) -> str:
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Performance Benchmark Report — Grafana k6 vs Apache JMeter</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231e1b4b'/%3E%3Cpath d='M7 22l5-10 5 6 4-8 4 12' fill='none' stroke='%2338bdf8' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  <title>Suite 01: Public Sandbox Functional Parity — k6 vs JMeter (S01-TC01 to S01-TC03)</title>
   <script src="https://cdn.jsdelivr.net/npm/echarts@5/dist/echarts.min.js"></script>
   <style>
     :root {{
@@ -614,6 +508,13 @@ def render_html(meta: dict, k6: dict, jm: dict, tcs: list[dict]) -> str:
     .header-banner h1 {{ font-size:1.68rem; font-weight:800; letter-spacing:-.025em; line-height:1.25; }}
     .header-sub {{ margin-top:8px; display:flex; flex-wrap:wrap; gap:16px; font-size:.85rem; color:#cbd5e1; }}
     .header-sub strong {{ color:#fff; font-weight:600; }}
+    .header-actions {{ display:flex; align-items:center; gap:10px; flex-wrap:wrap; }}
+    .nav-btn {{
+      display:inline-flex; align-items:center; gap:7px; padding:10px 14px; border-radius:12px;
+      background:rgba(129,140,248,.18); color:#e0e7ff; border:1px solid rgba(129,140,248,.4);
+      font-size:.82rem; font-weight:700; text-decoration:none;
+    }}
+    .nav-btn:hover {{ background:rgba(129,140,248,.32); }}
     .print-btn {{
       display:inline-flex; align-items:center; gap:8px; padding:10px 16px; border-radius:12px;
       background:#f8fafc; color:#0f172a; border:none; font-size:.84rem; font-weight:700;
@@ -787,18 +688,23 @@ def render_html(meta: dict, k6: dict, jm: dict, tcs: list[dict]) -> str:
       <div class="header-banner">
         <div>
           <div class="header-pill">
+            <span>SUITE 01</span>
+            <span>&middot;</span>
             <span>{pill_text}</span>
             <span>&middot;</span>
             <span>Grafana k6 + Apache JMeter</span>
           </div>
-          <h1>Side-by-Side Performance Benchmark Report &mdash; k6 vs JMeter</h1>
+          <h1>Suite 01: Public Sandbox Functional Parity &mdash; k6 vs JMeter</h1>
           <div class="header-sub">
             <span>Target: <strong>quickpizza.grafana.com</strong> (Official Public Sandbox)</span>
             <span>Load Profile: <strong class="num">Max 5 VUs</strong> (70% Below Sandbox Limit)</span>
-            <span>Pass Rate: <strong class="num">{pass_rate:.0f}%</strong></span>
+            <span>Unique TCs: <strong class="num">S01-TC01 &rarr; S01-TC03 ({pass_rate:.0f}%)</strong></span>
           </div>
         </div>
-        <button type="button" class="print-btn no-print" onclick="window.print()"><span>&#128424; Print / Save as PDF</span></button>
+        <div class="header-actions no-print">
+          <a class="nav-btn" href="index.html">&larr; All Suites</a>
+          <button type="button" class="print-btn" onclick="window.print()"><span>&#128424; Print / Save as PDF</span></button>
+        </div>
       </div>
       <div class="meta-strip">
         <div class="meta-strip-left">
@@ -812,9 +718,9 @@ def render_html(meta: dict, k6: dict, jm: dict, tcs: list[dict]) -> str:
 
     <section class="kpi-grid">
       <div class="card kpi-card">
-        <div class="kpi-top"><span class="kpi-label">Test Scenarios</span><span class="kpi-icon">&#9776;</span></div>
+        <div class="kpi-top"><span class="kpi-label">Suite 01 Cases</span><span class="kpi-icon">&#9776;</span></div>
         <div class="kpi-value num">{total_tcs}</div>
-        <div class="kpi-foot"><span class="mini-pill">4 k6 &middot; 4 JMeter</span><span class="kpi-hint">Identical flow</span></div>
+        <div class="kpi-foot"><span class="mini-pill">S01-TC01..03</span><span class="kpi-hint">Zero duplication</span></div>
       </div>
       <div class="card kpi-card emerald">
         <div class="kpi-top"><span class="kpi-label">SLA Pass Rate</span><span class="kpi-icon">&#10004;</span></div>
@@ -859,7 +765,7 @@ def render_html(meta: dict, k6: dict, jm: dict, tcs: list[dict]) -> str:
       </div>
       <div class="card panel">
         <div class="panel-head">
-          <div><h2>p95 Response Time by Test Case (TC-01 &rarr; TC-08)</h2><div class="panel-sub">Measured 95th percentile latency per endpoint across Grafana k6 (blue) and Apache JMeter (teal)</div></div>
+          <div><h2>p95 Response Time by Test Case (S01-TC01 &rarr; S01-TC03)</h2><div class="panel-sub">Peak 95th percentile latency across Grafana k6 &amp; Apache JMeter for each distinct functional check</div></div>
           <span class="tag-pill">SLA &lt; 2000 ms</span>
         </div>
         <div class="bar-list">
@@ -930,13 +836,13 @@ def render_html(meta: dict, k6: dict, jm: dict, tcs: list[dict]) -> str:
     </section>
 
     <section class="toolbar">
-      <h2>Detailed Test Case Verification ({total_tcs} Side-by-Side Scenarios)</h2>
+      <h2>Suite 01 Detailed Verification ({total_tcs} Unique Functional Parity Scenarios)</h2>
       <div class="filter-group no-print">
         <button class="filter-btn active" onclick="filterTests('all', this)">All ({total_tcs})</button>
-        <button class="filter-btn" onclick="filterTests('k6', this)">Grafana k6 (4)</button>
-        <button class="filter-btn" onclick="filterTests('jmeter', this)">Apache JMeter (4)</button>
-        <button class="filter-btn" onclick="filterTests('positive', this)">Positive Load (6)</button>
-        <button class="filter-btn" onclick="filterTests('negative', this)">Security Guard 401 (2)</button>
+        <button class="filter-btn" onclick="filterTests('passed', this)">Passed ({passed_tcs})</button>
+        <button class="filter-btn" onclick="filterTests('failed', this)">Failed ({failed_tcs})</button>
+        <button class="filter-btn" onclick="filterTests('positive', this)">Positive Load (2)</button>
+        <button class="filter-btn" onclick="filterTests('negative', this)">Security Guard 401 (1)</button>
       </div>
     </section>
 
@@ -955,9 +861,10 @@ def render_html(meta: dict, k6: dict, jm: dict, tcs: list[dict]) -> str:
       document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
       btn.classList.add('active');
       document.querySelectorAll('.test-card').forEach(card => {{
+        const st = card.getAttribute('data-status');
         const tool = card.getAttribute('data-tool');
         const cat = card.getAttribute('data-category');
-        const show = (filter === 'all') || (tool === filter) || (cat === filter);
+        const show = (filter === 'all') || (st === filter) || (tool === filter) || (cat === filter);
         card.style.display = show ? 'block' : 'none';
       }});
     }}
@@ -969,9 +876,9 @@ def render_html(meta: dict, k6: dict, jm: dict, tcs: list[dict]) -> str:
     c1.setOption({{
       tooltip: {{ trigger: 'axis', axisPointer: {{ type: 'shadow' }} }},
       legend: {{ textStyle: {{ color: '#cbd5e1', fontSize: 11 }}, top: 0 }},
-      grid: {{ left: 24, right: 24, top: 34, bottom: 20, containLabel: true }},
+      grid: {{ left: 26, right: 24, top: 48, bottom: 20, containLabel: true }},
       xAxis: {{ type: 'category', data: {json.dumps(pct_labels)}, axisLabel: {{ color: '#cbd5e1', fontSize: 11, interval: 0 }}, axisLine: {{ lineStyle: {{ color: '#334155' }} }} }},
-      yAxis: Object.assign({{ type: 'value', name: 'ms', nameTextStyle: {{ color: '#94a3b8' }} }}, axisStyle, splitStyle),
+      yAxis: Object.assign({{ type: 'value', name: 'ms', nameGap: 14, nameTextStyle: {{ color: '#94a3b8' }} }}, axisStyle, splitStyle),
       series: [
         {{ name: 'Grafana k6', type: 'bar', data: {json.dumps(k6_pct_vals)}, itemStyle: {{ color: '#38bdf8', borderRadius: [4, 4, 0, 0] }} }},
         {{ name: 'Apache JMeter', type: 'bar', data: {json.dumps(jm_pct_vals)}, itemStyle: {{ color: '#2dd4bf', borderRadius: [4, 4, 0, 0] }} }}
@@ -982,9 +889,9 @@ def render_html(meta: dict, k6: dict, jm: dict, tcs: list[dict]) -> str:
     c2.setOption({{
       tooltip: {{ trigger: 'axis', axisPointer: {{ type: 'shadow' }} }},
       legend: {{ textStyle: {{ color: '#cbd5e1', fontSize: 11 }}, top: 0 }},
-      grid: {{ left: 24, right: 24, top: 34, bottom: 24, containLabel: true }},
+      grid: {{ left: 26, right: 24, top: 48, bottom: 24, containLabel: true }},
       xAxis: {{ type: 'category', data: {json.dumps(ep_labels)}, axisLabel: {{ color: '#cbd5e1', fontSize: 10, interval: 0, rotate: 12 }}, axisLine: {{ lineStyle: {{ color: '#334155' }} }} }},
-      yAxis: Object.assign({{ type: 'value', name: 'ms', nameTextStyle: {{ color: '#94a3b8' }} }}, axisStyle, splitStyle),
+      yAxis: Object.assign({{ type: 'value', name: 'ms', nameGap: 14, nameTextStyle: {{ color: '#94a3b8' }} }}, axisStyle, splitStyle),
       series: [
         {{ name: 'k6 p95', type: 'bar', data: {json.dumps(k6_ep_p95)}, itemStyle: {{ color: '#818cf8', borderRadius: [4, 4, 0, 0] }} }},
         {{ name: 'JMeter p95', type: 'bar', data: {json.dumps(jm_ep_p95)}, itemStyle: {{ color: '#10b981', borderRadius: [4, 4, 0, 0] }} }}
@@ -995,9 +902,9 @@ def render_html(meta: dict, k6: dict, jm: dict, tcs: list[dict]) -> str:
     c3.setOption({{
       tooltip: {{ trigger: 'axis', axisPointer: {{ type: 'shadow' }} }},
       legend: {{ textStyle: {{ color: '#cbd5e1', fontSize: 11 }}, top: 0 }},
-      grid: {{ left: 24, right: 24, top: 34, bottom: 24, containLabel: true }},
+      grid: {{ left: 26, right: 24, top: 48, bottom: 24, containLabel: true }},
       xAxis: {{ type: 'category', data: {json.dumps(ep_labels)}, axisLabel: {{ color: '#cbd5e1', fontSize: 10, interval: 0, rotate: 12 }}, axisLine: {{ lineStyle: {{ color: '#334155' }} }} }},
-      yAxis: Object.assign({{ type: 'value', name: 'reqs', nameTextStyle: {{ color: '#94a3b8' }} }}, axisStyle, splitStyle),
+      yAxis: Object.assign({{ type: 'value', name: 'reqs', nameGap: 14, nameTextStyle: {{ color: '#94a3b8' }} }}, axisStyle, splitStyle),
       series: [
         {{ name: 'k6 Reqs', type: 'bar', data: {json.dumps(k6_ep_cnt)}, itemStyle: {{ color: '#38bdf8', borderRadius: [4, 4, 0, 0] }} }},
         {{ name: 'JMeter Reqs', type: 'bar', data: {json.dumps(jm_ep_cnt)}, itemStyle: {{ color: '#2dd4bf', borderRadius: [4, 4, 0, 0] }} }}

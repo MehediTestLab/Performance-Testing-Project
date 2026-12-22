@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231e1b4b'/%3E%3Cpath d='M7 22l5-10 5 6 4-8 4 12' fill='none' stroke='%2338bdf8' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
-  <title>Stress &amp; Soak Performance Report — Local Self-Hosted Target (Grafana k6)</title>
+  <title>Suite 02: Local Stress Ceiling &amp; Soak Endurance (S02-TC01 to S02-TC04)</title>
   <script src="https://cdn.jsdelivr.net/npm/echarts@5/dist/echarts.min.js"></script>
   <style>
     :root {
@@ -44,6 +44,13 @@
     .header-banner h1 { font-size:1.68rem; font-weight:800; letter-spacing:-.025em; line-height:1.25; }
     .header-sub { margin-top:8px; display:flex; flex-wrap:wrap; gap:16px; font-size:.85rem; color:#cbd5e1; }
     .header-sub strong { color:#fff; font-weight:600; }
+    .header-actions { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+    .nav-btn {
+      display:inline-flex; align-items:center; gap:7px; padding:10px 14px; border-radius:12px;
+      background:rgba(129,140,248,.18); color:#e0e7ff; border:1px solid rgba(129,140,248,.4);
+      font-size:.82rem; font-weight:700; text-decoration:none;
+    }
+    .nav-btn:hover { background:rgba(129,140,248,.32); }
     .print-btn {
       display:inline-flex; align-items:center; gap:8px; padding:10px 16px; border-radius:12px;
       background:#f8fafc; color:#0f172a; border:none; font-size:.84rem; font-weight:700;
@@ -219,23 +226,28 @@
       <div class="header-banner">
         <div>
           <div class="header-pill">
-            <span>&#10004; All 8/8 Stress &amp; Soak SLA Gates Passing</span>
+            <span>SUITE 02</span>
+            <span>&middot;</span>
+            <span>&#10004; All 4/4 Stress &amp; Soak SLA Gates Passing</span>
             <span>&middot;</span>
             <span>Grafana k6 &middot; Local Self-Hosted Target</span>
           </div>
-          <h1>Stress &amp; Soak Performance Test Report &mdash; Local Self-Hosted API</h1>
+          <h1>Suite 02: Local Stress Ceiling &amp; Soak Endurance Report</h1>
           <div class="header-sub">
             <span>Target: <strong>http://127.0.0.1:8787</strong> (Loopback Isolated)</span>
             <span>Stress Peak: <strong class="num">100 VUs + Recovery</strong></span>
             <span>Soak Window: <strong class="num">30 VUs &times; 90s Steady</strong></span>
-            <span>Pass Rate: <strong class="num">100%</strong></span>
+            <span>Unique TCs: <strong class="num">S02-TC01 &rarr; S02-TC04 (100%)</strong></span>
           </div>
         </div>
-        <button type="button" class="print-btn no-print" onclick="window.print()"><span>&#128424; Print / Save as PDF</span></button>
+        <div class="header-actions no-print">
+          <a class="nav-btn" href="index.html">&larr; All Suites</a>
+          <button type="button" class="print-btn" onclick="window.print()"><span>&#128424; Print / Save as PDF</span></button>
+        </div>
       </div>
       <div class="meta-strip">
         <div class="meta-strip-left">
-          <span><span class="status-dot" style="background:#10b981;"></span><strong>SLA Status:</strong> 8 of 8 Passed</span>
+          <span><span class="status-dot" style="background:#10b981;"></span><strong>SLA Status:</strong> 4 of 4 Passed</span>
           <span><strong>Safety Isolation:</strong> 127.0.0.1 Loopback Only (Zero Public Traffic)</span>
           <span><strong>Privacy Hygiene:</strong> 0 Tokens / 0 PII Embedded</span>
         </div>
@@ -245,14 +257,14 @@
 
     <section class="kpi-grid">
       <div class="card kpi-card">
-        <div class="kpi-top"><span class="kpi-label">Test Scenarios</span><span class="kpi-icon">&#9776;</span></div>
-        <div class="kpi-value num">8</div>
-        <div class="kpi-foot"><span class="mini-pill">4 Stress &middot; 4 Soak</span><span class="kpi-hint">No Spike</span></div>
+        <div class="kpi-top"><span class="kpi-label">Suite 02 Cases</span><span class="kpi-icon">&#9776;</span></div>
+        <div class="kpi-value num">4</div>
+        <div class="kpi-foot"><span class="mini-pill">S02-TC01..04</span><span class="kpi-hint">2 Stress &middot; 2 Soak</span></div>
       </div>
       <div class="card kpi-card emerald">
         <div class="kpi-top"><span class="kpi-label">SLA Pass Rate</span><span class="kpi-icon">&#10004;</span></div>
         <div class="kpi-value num">100%</div>
-        <div class="kpi-foot"><span class="mini-pill">8/8 Passed</span><span class="kpi-hint">0% unexpected err</span></div>
+        <div class="kpi-foot"><span class="mini-pill">4/4 Passed</span><span class="kpi-hint">0% unexpected err</span></div>
       </div>
       <div class="card kpi-card indigo">
         <div class="kpi-top"><span class="kpi-label">Total Requests</span><span class="kpi-icon">&#9889;</span></div>
@@ -282,83 +294,51 @@
             <circle cx="98" cy="98" r="72" fill="none" stroke="rgba(244,63,94,.22)" stroke-width="22" />
             <circle cx="98" cy="98" r="72" fill="none" stroke="#10b981" stroke-width="22" stroke-dasharray="452.39 452.39" transform="rotate(-90 98 98)" />
             <text x="98" y="94" text-anchor="middle" fill="#f1f5f9" font-size="28" font-weight="800">100%</text>
-            <text x="98" y="116" text-anchor="middle" fill="#94a3b8" font-size="12" font-weight="700">8/8 PASSED</text>
+            <text x="98" y="116" text-anchor="middle" fill="#94a3b8" font-size="12" font-weight="700">4/4 PASSED</text>
           </svg>
           <div class="legend">
-            <span class="legend-item"><span class="dot" style="background:#10b981;"></span>Passed (8)</span>
+            <span class="legend-item"><span class="dot" style="background:#10b981;"></span>Passed (4)</span>
             <span class="legend-item"><span class="dot" style="background:#f43f5e;"></span>Failed (0)</span>
           </div>
         </div>
       </div>
       <div class="card panel">
         <div class="panel-head">
-          <div><h2>p95 Response Time by Test Case (TC-01 &rarr; TC-08)</h2><div class="panel-sub">Measured 95th percentile latency across Stress (blue, 100 VUs) and Soak (teal, 30 VUs)</div></div>
+          <div><h2>p95 Latency by Test Case (S02-TC01 &rarr; S02-TC04)</h2><div class="panel-sub">Distinct Stress (blue) and Soak Endurance (teal) verification gates on 127.0.0.1</div></div>
           <span class="tag-pill">Real Loopback Load</span>
         </div>
         <div class="bar-list">
           <div class="bar-row">
-            <div class="bar-label" title="TC-01: Stress Test (100 VUs) — Bootstrap Config Endpoint Under Contention">
-              <span class="bar-tc">TC-01</span>
-              <span>Stress · GET /api/config</span>
+            <div class="bar-label" title="S02-TC01: Stepped Stress Ceiling Survival (20 -&gt; 50 -&gt; 80 -&gt; 100 VUs)">
+              <span class="bar-tc">S02-TC01</span>
+              <span>Stress Ceiling (100 VUs)</span>
             </div>
-            <div class="bar-track"><div class="bar-fill pass-0" style="width:49.5%;"></div></div>
-            <div class="bar-val num">16.1 ms</div>
+            <div class="bar-track"><div class="bar-fill pass-0" style="width:71.7%;"></div></div>
+            <div class="bar-val num">23.3 ms</div>
           </div>
           <div class="bar-row">
-            <div class="bar-label" title="TC-02: Stress Test (100 VUs) — High-Concurrency Read Feed Scaling">
-              <span class="bar-tc">TC-02</span>
-              <span>Stress · GET /api/quotes</span>
+            <div class="bar-label" title="S02-TC02: Post-Stress Automatic Latency Recovery (100 -&gt; 20 VUs Drop-Back)">
+              <span class="bar-tc">S02-TC02</span>
+              <span>Post-Stress Recovery</span>
             </div>
-            <div class="bar-track"><div class="bar-fill pass-0" style="width:56.9%;"></div></div>
-            <div class="bar-val num">18.5 ms</div>
+            <div class="bar-track"><div class="bar-fill pass-0" style="width:76.3%;"></div></div>
+            <div class="bar-val num">24.8 ms</div>
           </div>
           <div class="bar-row">
-            <div class="bar-label" title="TC-03: Stress Test (100 VUs) — Parameterized Write Load, Correlation &amp; Recovery">
-              <span class="bar-tc">TC-03</span>
-              <span>Stress · POST /api/pizza</span>
+            <div class="bar-label" title="S02-TC03: Sustained Soak Endurance Latency Drift (30 VUs x 90s Steady)">
+              <span class="bar-tc">S02-TC03</span>
+              <span>Soak Latency Drift</span>
             </div>
-            <div class="bar-track"><div class="bar-fill pass-0" style="width:83.7%;"></div></div>
-            <div class="bar-val num">27.2 ms</div>
+            <div class="bar-track"><div class="bar-fill pass-1" style="width:89.8%;"></div></div>
+            <div class="bar-val num">29.2 ms</div>
           </div>
           <div class="bar-row">
-            <div class="bar-label" title="TC-04: Stress Test (100 VUs) — Negative Security Guard (Fail-Closed 401 Under Peak Load)">
-              <span class="bar-tc">TC-04</span>
-              <span>Stress · GET /api/tools (401)</span>
-            </div>
-            <div class="bar-track"><div class="bar-fill pass-0" style="width:39.4%;"></div></div>
-            <div class="bar-val num">12.8 ms</div>
-          </div>
-          <div class="bar-row">
-            <div class="bar-label" title="TC-05: Soak Test (30 VUs x 90s) — Sustained Config Endpoint Stability">
-              <span class="bar-tc">TC-05</span>
-              <span>Soak · GET /api/config</span>
-            </div>
-            <div class="bar-track"><div class="bar-fill pass-1" style="width:60.9%;"></div></div>
-            <div class="bar-val num">19.8 ms</div>
-          </div>
-          <div class="bar-row">
-            <div class="bar-label" title="TC-06: Soak Test (30 VUs x 90s) — Read Stability &amp; Latency Drift Verification">
-              <span class="bar-tc">TC-06</span>
-              <span>Soak · GET /api/quotes</span>
-            </div>
-            <div class="bar-track"><div class="bar-fill pass-1" style="width:70.2%;"></div></div>
-            <div class="bar-val num">22.8 ms</div>
-          </div>
-          <div class="bar-row">
-            <div class="bar-label" title="TC-07: Soak Test (30 VUs x 90s) — Sustained Writes, Correlation &amp; Memory Stability">
-              <span class="bar-tc">TC-07</span>
-              <span>Soak · POST /api/pizza</span>
+            <div class="bar-label" title="S02-TC04: Sustained Soak Server Memory &amp; Bounded Ring-Buffer Check (30 VUs x 90s)">
+              <span class="bar-tc">S02-TC04</span>
+              <span>Soak Memory Stability</span>
             </div>
             <div class="bar-track"><div class="bar-fill pass-1" style="width:100.0%;"></div></div>
             <div class="bar-val num">32.5 ms</div>
-          </div>
-          <div class="bar-row">
-            <div class="bar-label" title="TC-08: Soak Test (30 VUs x 90s) — Sustained Fail-Closed 401 Security Guard">
-              <span class="bar-tc">TC-08</span>
-              <span>Soak · GET /api/tools (401)</span>
-            </div>
-            <div class="bar-track"><div class="bar-fill pass-1" style="width:55.1%;"></div></div>
-            <div class="bar-val num">17.9 ms</div>
           </div>
         </div>
       </div>
@@ -426,264 +406,149 @@
     </section>
 
     <section class="toolbar">
-      <h2>Detailed Test Case Verification (8 Stress &amp; Soak Scenarios)</h2>
+      <h2>Suite 02 Detailed Verification (4 Unique Stress &amp; Soak Scenarios)</h2>
       <div class="filter-group no-print">
-        <button class="filter-btn active" onclick="filterTests('all', this)">All (8)</button>
-        <button class="filter-btn" onclick="filterTests('passed', this)">Passed (8)</button>
+        <button class="filter-btn active" onclick="filterTests('all', this)">All (4)</button>
+        <button class="filter-btn" onclick="filterTests('passed', this)">Passed (4)</button>
         <button class="filter-btn" onclick="filterTests('failed', this)">Failed (0)</button>
-        <button class="filter-btn" onclick="filterTests('stress', this)">Stress Test (4)</button>
-        <button class="filter-btn" onclick="filterTests('soak', this)">Soak Test (4)</button>
-        <button class="filter-btn" onclick="filterTests('negative', this)">Security Guard 401 (2)</button>
+        <button class="filter-btn" onclick="filterTests('stress', this)">Stress Test (2)</button>
+        <button class="filter-btn" onclick="filterTests('soak', this)">Soak Test (2)</button>
       </div>
     </section>
 
     <section class="test-list">
-      <article class="card test-card passed open" data-status="passed" data-suite="stress" data-category="positive">
+      <article class="card test-card passed open" data-status="passed" data-suite="stress" data-category="stress">
         <div class="test-summary" onclick="this.parentElement.classList.toggle('open')">
           <div class="test-left">
-            <span class="tc-id">TC-01</span>
-            <span class="method-pill method-GET">GET</span>
+            <span class="tc-id">S02-TC01</span>
+            <span class="method-pill method-POST">STRESS</span>
             <span class="api-tag">Stress Test</span>
-            <span class="test-title">Stress Test (100 VUs) — Bootstrap Config Endpoint Under Contention</span>
+            <span class="test-title">Stepped Stress Ceiling Survival (20 -&gt; 50 -&gt; 80 -&gt; 100 VUs)</span>
           </div>
           <div class="test-right">
-            <span class="dur-pill num">p95: 16.1 ms</span>
+            <span class="dur-pill num">p95: 23.3 ms</span>
             <span class="status-pill passed">PASSED</span>
             <span class="chevron no-print">&#9660;</span>
           </div>
         </div>
         <div class="test-details">
           <div class="detail-grid">
-            <div class="info-box"><div class="lbl">Test Profile &amp; Concurrency</div><div class="val">Stress · Peak 100 VUs</div></div>
-            <div class="info-box"><div class="lbl">Local Target Endpoint</div><div class="val mono">GET http://127.0.0.1:8787/api/config</div></div>
-            <div class="info-box"><div class="lbl">Expected &rarr; Observed SLA</div><div class="val mono" style="color:#34d399;">200 OK &amp; p95 &lt; 400ms -&gt; p95 16.1ms (6,462 reqs)</div></div>
-            <div class="info-box"><div class="lbl">Avg / p95 Latency</div><div class="val mono num">10.1 ms / 16.1 ms</div></div>
+            <div class="info-box"><div class="lbl">Test Profile &amp; Concurrency</div><div class="val">Stress · 20 -&gt; 100 VUs</div></div>
+            <div class="info-box"><div class="lbl">Local Target Endpoint</div><div class="val mono">4-Endpoint Full Journey @ http://127.0.0.1:8787</div></div>
+            <div class="info-box"><div class="lbl">Expected &rarr; Observed SLA</div><div class="val mono" style="color:#34d399;">0% err &amp; p95 &lt; 500ms -&gt; peak p95 23.3ms (25,848 reqs)</div></div>
+            <div class="info-box"><div class="lbl">Avg / p95 Latency</div><div class="val mono num">12.2 ms / 23.3 ms</div></div>
           </div>
           <div class="callout-grid">
-            <div class="callout blue"><div class="callout-title">What This Test Checks</div><div>Ramps concurrency from 20 -&gt; 50 -&gt; 80 -&gt; 100 VUs and back to 20 VUs while asserting HTTP 200 status, valid JSON parsing, and target app identity on every request.</div></div>
-            <div class="callout teal"><div class="callout-title">Why It Matters</div><div>Verifies lightweight bootstrap endpoints stay responsive even when active server concurrency crosses connection-pool queuing thresholds.</div></div>
+            <div class="callout blue"><div class="callout-title">What This Test Checks</div><div>Ramps virtual users through 20 -&gt; 50 -&gt; 80 -&gt; 100 VUs across config, quotes, CSV-parameterized POST pizza, and 401 auth guard to confirm zero dropped connections and full functional integrity at peak.</div></div>
+            <div class="callout teal"><div class="callout-title">Why It Matters</div><div>Proves the API survives 20x higher concurrency than the public sandbox cap while maintaining sub-500ms p95 latency and 100% correlation.</div></div>
           </div>
           <div class="assertions-title">Verified Assertions (4)</div>
-          <ul class="assertions"><li class="ok"><span class="chk">&#10004;</span><span>config status is 200: 6,462/6,462 passed</span></li><li class="ok"><span class="chk">&#10004;</span><span>config valid JSON payload: 6,462/6,462 passed</span></li><li class="ok"><span class="chk">&#10004;</span><span>config target matches local-quickpizza: 6,462/6,462 passed</span></li><li class="ok"><span class="chk">&#10004;</span><span>SLA p95 latency 16.1 ms &lt; 400 ms threshold</span></li></ul>
+          <ul class="assertions"><li class="ok"><span class="chk">&#10004;</span><span>Unexpected HTTP error rate: 0.0% (&lt; 1% SLA across 25,848 requests)</span></li><li class="ok"><span class="chk">&#10004;</span><span>Functional &amp; auth assertions: 71,082/71,082 passed (100%)</span></li><li class="ok"><span class="chk">&#10004;</span><span>Dynamic pizza.id correlation: 6,462 orders correlated (100%)</span></li><li class="ok"><span class="chk">&#10004;</span><span>Peak stress window (80-100 VUs) p95 latency: 23.3 ms (&lt; 500 ms SLA)</span></li></ul>
           <div class="code-grid">
-            <div><div class="code-lbl">k6 Stress Config Check (Sanitized)</div><pre>const { res, body } = client.getConfig();
-configDuration.add(res.timings.duration);
-check(res, {
-  &#x27;config status is 200&#x27;: (r) =&gt; r.status === 200,
-  &#x27;config target matches local-quickpizza&#x27;: () =&gt; body &amp;&amp; body.faro_app_name === &#x27;local-quickpizza&#x27;,
-});</pre></div>
-            <div><div class="code-lbl">Sanitized Aggregated Metrics (JSON &mdash; 0 Tokens / 0 PII)</div><pre>{
-  &quot;count&quot;: 6462,
-  &quot;min&quot;: 3.0,
-  &quot;avg&quot;: 10.1,
-  &quot;med&quot;: 9.5,
-  &quot;p90&quot;: 14.5,
-  &quot;p95&quot;: 16.1,
-  &quot;p99&quot;: 20.7,
-  &quot;max&quot;: 78.2
-}</pre></div>
-          </div>
-        </div>
-      </article>
-      <article class="card test-card passed open" data-status="passed" data-suite="stress" data-category="positive">
-        <div class="test-summary" onclick="this.parentElement.classList.toggle('open')">
-          <div class="test-left">
-            <span class="tc-id">TC-02</span>
-            <span class="method-pill method-GET">GET</span>
-            <span class="api-tag">Stress Test</span>
-            <span class="test-title">Stress Test (100 VUs) — High-Concurrency Read Feed Scaling</span>
-          </div>
-          <div class="test-right">
-            <span class="dur-pill num">p95: 18.5 ms</span>
-            <span class="status-pill passed">PASSED</span>
-            <span class="chevron no-print">&#9660;</span>
-          </div>
-        </div>
-        <div class="test-details">
-          <div class="detail-grid">
-            <div class="info-box"><div class="lbl">Test Profile &amp; Concurrency</div><div class="val">Stress · Peak 100 VUs</div></div>
-            <div class="info-box"><div class="lbl">Local Target Endpoint</div><div class="val mono">GET http://127.0.0.1:8787/api/quotes</div></div>
-            <div class="info-box"><div class="lbl">Expected &rarr; Observed SLA</div><div class="val mono" style="color:#34d399;">200 OK &amp; p95 &lt; 400ms -&gt; p95 18.5ms (6,462 reqs)</div></div>
-            <div class="info-box"><div class="lbl">Avg / p95 Latency</div><div class="val mono num">12.4 ms / 18.5 ms</div></div>
-          </div>
-          <div class="callout-grid">
-            <div class="callout blue"><div class="callout-title">What This Test Checks</div><div>Executes high-volume concurrent read requests across all 6 stress ramp stages and confirms the JSON quotes array remains intact with zero dropped connections.</div></div>
-            <div class="callout teal"><div class="callout-title">Why It Matters</div><div>Read-heavy catalog and feed endpoints carry peak traffic surges; tail latency (p95/p99) must stay predictable without throwing 5xx errors.</div></div>
-          </div>
-          <div class="assertions-title">Verified Assertions (3)</div>
-          <ul class="assertions"><li class="ok"><span class="chk">&#10004;</span><span>quotes status is 200: 6,462/6,462 passed</span></li><li class="ok"><span class="chk">&#10004;</span><span>quotes array populated: 6,462/6,462 passed</span></li><li class="ok"><span class="chk">&#10004;</span><span>SLA p95 latency 18.5 ms &lt; 400 ms threshold</span></li></ul>
-          <div class="code-grid">
-            <div><div class="code-lbl">k6 Stress Read Feed Check (Sanitized)</div><pre>const { res, body } = client.getQuotes();
-quotesDuration.add(res.timings.duration);
-check(res, {
-  &#x27;quotes status is 200&#x27;: (r) =&gt; r.status === 200,
-  &#x27;quotes array populated&#x27;: () =&gt; body &amp;&amp; Array.isArray(body.quotes) &amp;&amp; body.quotes.length &gt; 0,
-});</pre></div>
-            <div><div class="code-lbl">Sanitized Aggregated Metrics (JSON &mdash; 0 Tokens / 0 PII)</div><pre>{
-  &quot;count&quot;: 6462,
-  &quot;min&quot;: 5.1,
-  &quot;avg&quot;: 12.4,
-  &quot;med&quot;: 12.0,
-  &quot;p90&quot;: 16.9,
-  &quot;p95&quot;: 18.5,
-  &quot;p99&quot;: 22.9,
-  &quot;max&quot;: 94.3
-}</pre></div>
-          </div>
-        </div>
-      </article>
-      <article class="card test-card passed" data-status="passed" data-suite="stress" data-category="positive">
-        <div class="test-summary" onclick="this.parentElement.classList.toggle('open')">
-          <div class="test-left">
-            <span class="tc-id">TC-03</span>
-            <span class="method-pill method-POST">POST</span>
-            <span class="api-tag">Stress Test</span>
-            <span class="test-title">Stress Test (100 VUs) — Parameterized Write Load, Correlation &amp; Recovery</span>
-          </div>
-          <div class="test-right">
-            <span class="dur-pill num">p95: 27.2 ms</span>
-            <span class="status-pill passed">PASSED</span>
-            <span class="chevron no-print">&#9660;</span>
-          </div>
-        </div>
-        <div class="test-details">
-          <div class="detail-grid">
-            <div class="info-box"><div class="lbl">Test Profile &amp; Concurrency</div><div class="val">Stress · Peak 100 VUs + Recovery</div></div>
-            <div class="info-box"><div class="lbl">Local Target Endpoint</div><div class="val mono">POST http://127.0.0.1:8787/api/pizza</div></div>
-            <div class="info-box"><div class="lbl">Expected &rarr; Observed SLA</div><div class="val mono" style="color:#34d399;">200 OK &amp; Recovery &lt; 200ms -&gt; p95 27.2ms (6,462 correlated)</div></div>
-            <div class="info-box"><div class="lbl">Avg / p95 Latency</div><div class="val mono num">20.3 ms / 27.2 ms</div></div>
-          </div>
-          <div class="callout-grid">
-            <div class="callout blue"><div class="callout-title">What This Test Checks</div><div>Drives CSV-parameterized POST payloads through 100-VU contention, verifies 100% pizza.id correlation and vegetarian constraints, and confirms latency recovers after load drops back to 20 VUs.</div></div>
-            <div class="callout teal"><div class="callout-title">Why It Matters</div><div>Write/compute endpoints are the first to saturate under stress; verifying both peak survival AND automatic post-stress recovery prevents lingering production degradation.</div></div>
-          </div>
-          <div class="assertions-title">Verified Assertions (6)</div>
-          <ul class="assertions"><li class="ok"><span class="chk">&#10004;</span><span>pizza status is 200: 6,462/6,462 passed</span></li><li class="ok"><span class="chk">&#10004;</span><span>pizza correlated id &gt; 0: 6,462/6,462 passed</span></li><li class="ok"><span class="chk">&#10004;</span><span>pizza ingredients populated: 6,462/6,462 passed</span></li><li class="ok"><span class="chk">&#10004;</span><span>pizza vegetarian constraint honored: 6,462/6,462 passed</span></li><li class="ok"><span class="chk">&#10004;</span><span>SLA p95 latency 27.2 ms &lt; 500 ms threshold</span></li><li class="ok"><span class="chk">&#10004;</span><span>Post-stress stability verified: peak 23.3 ms -&gt; recovery 24.8 ms (stayed flat under 200 ms SLA)</span></li></ul>
-          <div class="code-grid">
-            <div><div class="code-lbl">k6 Stress Write + Phase Telemetry (Token Redacted)</div><pre>const { res, body } = client.createPizza(profile);
-pizzaDuration.add(res.timings.duration);
-recordPhaseLatency(res.timings.duration); // baseline -&gt; peak (100 VUs) -&gt; recovery (20 VUs)
-correlationSuccess.add(Boolean(body &amp;&amp; body.pizza &amp;&amp; body.pizza.id &gt; 0));</pre></div>
-            <div><div class="code-lbl">Sanitized Aggregated Metrics (JSON &mdash; 0 Tokens / 0 PII)</div><pre>{
-  &quot;count&quot;: 6462,
-  &quot;min&quot;: 10.9,
-  &quot;avg&quot;: 20.3,
-  &quot;med&quot;: 20.1,
-  &quot;p90&quot;: 25.5,
-  &quot;p95&quot;: 27.2,
-  &quot;p99&quot;: 31.7,
-  &quot;max&quot;: 106.0,
-  &quot;pizzas_correlated_total&quot;: 6462,
-  &quot;phase_baseline_p95_ms&quot;: 26.7,
-  &quot;phase_peak_p95_ms&quot;: 23.3,
-  &quot;phase_recovery_p95_ms&quot;: 24.8
-}</pre></div>
-          </div>
-        </div>
-      </article>
-      <article class="card test-card passed" data-status="passed" data-suite="stress" data-category="negative">
-        <div class="test-summary" onclick="this.parentElement.classList.toggle('open')">
-          <div class="test-left">
-            <span class="tc-id">TC-04</span>
-            <span class="method-pill method-NEG">AUTH-401</span>
-            <span class="api-tag">Stress Test</span>
-            <span class="test-title">Stress Test (100 VUs) — Negative Security Guard (Fail-Closed 401 Under Peak Load)</span>
-          </div>
-          <div class="test-right">
-            <span class="dur-pill num">p95: 12.8 ms</span>
-            <span class="status-pill passed">PASSED</span>
-            <span class="chevron no-print">&#9660;</span>
-          </div>
-        </div>
-        <div class="test-details">
-          <div class="detail-grid">
-            <div class="info-box"><div class="lbl">Test Profile &amp; Concurrency</div><div class="val">Stress · Peak 100 VUs</div></div>
-            <div class="info-box"><div class="lbl">Local Target Endpoint</div><div class="val mono">GET http://127.0.0.1:8787/api/tools (No Auth Header)</div></div>
-            <div class="info-box"><div class="lbl">Expected &rarr; Observed SLA</div><div class="val mono" style="color:#34d399;">Strict 401 &amp; p95 &lt; 350ms -&gt; p95 12.8ms (6,462 reqs)</div></div>
-            <div class="info-box"><div class="lbl">Avg / p95 Latency</div><div class="val mono num">7.6 ms / 12.8 ms</div></div>
-          </div>
-          <div class="callout-grid">
-            <div class="callout blue"><div class="callout-title">What This Test Checks</div><div>Sends unauthenticated requests continuously across peak 100-VU stress using k6 expectedStatuses(401) to prove auth middleware never fails open or stalls.</div></div>
-            <div class="callout teal"><div class="callout-title">Why It Matters</div><div>Under heavy load, poorly designed auth middleware can time out or leak protected data; verifying fast 401 rejections ensures security invariants hold at capacity.</div></div>
-          </div>
-          <div class="assertions-title">Verified Assertions (3)</div>
-          <ul class="assertions"><li class="ok"><span class="chk">&#10004;</span><span>unauth status strictly 401: 6,462/6,462 passed</span></li><li class="ok"><span class="chk">&#10004;</span><span>unauth error message matches: 6,462/6,462 passed</span></li><li class="ok"><span class="chk">&#10004;</span><span>SLA p95 latency 12.8 ms &lt; 350 ms threshold</span></li></ul>
-          <div class="code-grid">
-            <div><div class="code-lbl">k6 Stress Negative Security Guard</div><pre>const { res, body } = client.getToolsUnauthorized();
-unauthDuration.add(res.timings.duration);
-check(res, {
-  &#x27;unauth status strictly 401&#x27;: (r) =&gt; r.status === 401,
-  &#x27;unauth error message matches&#x27;: () =&gt; body &amp;&amp; body.error === &#x27;authentication failed&#x27;,
-});</pre></div>
-            <div><div class="code-lbl">Sanitized Aggregated Metrics (JSON &mdash; 0 Tokens / 0 PII)</div><pre>{
-  &quot;count&quot;: 6462,
-  &quot;min&quot;: 0.6,
-  &quot;avg&quot;: 7.6,
-  &quot;med&quot;: 7.3,
-  &quot;p90&quot;: 11.4,
-  &quot;p95&quot;: 12.8,
-  &quot;p99&quot;: 16.6,
-  &quot;max&quot;: 74.6
-}</pre></div>
-          </div>
-        </div>
-      </article>
-      <article class="card test-card passed" data-status="passed" data-suite="soak" data-category="positive">
-        <div class="test-summary" onclick="this.parentElement.classList.toggle('open')">
-          <div class="test-left">
-            <span class="tc-id">TC-05</span>
-            <span class="method-pill method-GET">GET</span>
-            <span class="api-tag">Soak Test</span>
-            <span class="test-title">Soak Test (30 VUs x 90s) — Sustained Config Endpoint Stability</span>
-          </div>
-          <div class="test-right">
-            <span class="dur-pill num">p95: 19.8 ms</span>
-            <span class="status-pill passed">PASSED</span>
-            <span class="chevron no-print">&#9660;</span>
-          </div>
-        </div>
-        <div class="test-details">
-          <div class="detail-grid">
-            <div class="info-box"><div class="lbl">Test Profile &amp; Concurrency</div><div class="val">Soak · 30 VUs (90s steady)</div></div>
-            <div class="info-box"><div class="lbl">Local Target Endpoint</div><div class="val mono">GET http://127.0.0.1:8787/api/config</div></div>
-            <div class="info-box"><div class="lbl">Expected &rarr; Observed SLA</div><div class="val mono" style="color:#34d399;">200 OK &amp; p95 &lt; 200ms -&gt; p95 19.8ms (2,823 reqs)</div></div>
-            <div class="info-box"><div class="lbl">Avg / p95 Latency</div><div class="val mono num">12.9 ms / 19.8 ms</div></div>
-          </div>
-          <div class="callout-grid">
-            <div class="callout blue"><div class="callout-title">What This Test Checks</div><div>Maintains 30 steady VUs over the 90s soak window to verify zero socket exhaustion, zero keep-alive drops, and flat response latency.</div></div>
-            <div class="callout teal"><div class="callout-title">Why It Matters</div><div>Short smoke checks miss gradual connection-pool leaks or file-descriptor exhaustion that only emerge under continuous sustained traffic.</div></div>
-          </div>
-          <div class="assertions-title">Verified Assertions (4)</div>
-          <ul class="assertions"><li class="ok"><span class="chk">&#10004;</span><span>config status is 200: 2,823/2,823 passed</span></li><li class="ok"><span class="chk">&#10004;</span><span>config valid JSON payload: 2,823/2,823 passed</span></li><li class="ok"><span class="chk">&#10004;</span><span>config target matches local-quickpizza: 2,823/2,823 passed</span></li><li class="ok"><span class="chk">&#10004;</span><span>SLA p95 latency 19.8 ms &lt; 200 ms threshold</span></li></ul>
-          <div class="code-grid">
-            <div><div class="code-lbl">k6 Soak Endurance Profile (Sanitized)</div><pre>stages: [
-  { duration: &#x27;10s&#x27;, target: 30 },
-  { duration: `${SOAK_STEADY_S}s`, target: 30 },
-  { duration: &#x27;10s&#x27;, target: 0 },
+            <div><div class="code-lbl">k6 Stepped Stress Schedule (Sanitized)</div><pre>stages: [
+  { duration: &#x27;10s&#x27;, target: 20 },  { duration: &#x27;15s&#x27;, target: 50 },
+  { duration: &#x27;20s&#x27;, target: 80 },  { duration: &#x27;15s&#x27;, target: 100 },
+  { duration: &#x27;15s&#x27;, target: 20 },  { duration: &#x27;5s&#x27;,  target: 0 },
 ]</pre></div>
             <div><div class="code-lbl">Sanitized Aggregated Metrics (JSON &mdash; 0 Tokens / 0 PII)</div><pre>{
-  &quot;count&quot;: 2823,
-  &quot;min&quot;: 3.8,
-  &quot;avg&quot;: 12.9,
-  &quot;med&quot;: 12.6,
-  &quot;p90&quot;: 18.0,
-  &quot;p95&quot;: 19.8,
-  &quot;p99&quot;: 23.3,
-  &quot;max&quot;: 77.8
+  &quot;total_reqs&quot;: 25848,
+  &quot;rps&quot;: 320.56,
+  &quot;peak_phase&quot;: {
+    &quot;count&quot;: 14468,
+    &quot;min&quot;: 0.6,
+    &quot;avg&quot;: 12.2,
+    &quot;med&quot;: 10.8,
+    &quot;p90&quot;: 21.0,
+    &quot;p95&quot;: 23.3,
+    &quot;p99&quot;: 27.0,
+    &quot;max&quot;: 74.6
+  },
+  &quot;per_endpoint_p95_ms&quot;: {
+    &quot;config&quot;: 16.1,
+    &quot;quotes&quot;: 18.5,
+    &quot;pizza&quot;: 27.2,
+    &quot;unauth&quot;: 12.8
+  }
 }</pre></div>
           </div>
         </div>
       </article>
-      <article class="card test-card passed" data-status="passed" data-suite="soak" data-category="positive">
+      <article class="card test-card passed open" data-status="passed" data-suite="stress" data-category="stress">
         <div class="test-summary" onclick="this.parentElement.classList.toggle('open')">
           <div class="test-left">
-            <span class="tc-id">TC-06</span>
-            <span class="method-pill method-GET">GET</span>
-            <span class="api-tag">Soak Test</span>
-            <span class="test-title">Soak Test (30 VUs x 90s) — Read Stability &amp; Latency Drift Verification</span>
+            <span class="tc-id">S02-TC02</span>
+            <span class="method-pill method-GET">RECOVER</span>
+            <span class="api-tag">Stress Test</span>
+            <span class="test-title">Post-Stress Automatic Latency Recovery (100 -&gt; 20 VUs Drop-Back)</span>
           </div>
           <div class="test-right">
-            <span class="dur-pill num">p95: 22.8 ms</span>
+            <span class="dur-pill num">p95: 24.8 ms</span>
+            <span class="status-pill passed">PASSED</span>
+            <span class="chevron no-print">&#9660;</span>
+          </div>
+        </div>
+        <div class="test-details">
+          <div class="detail-grid">
+            <div class="info-box"><div class="lbl">Test Profile &amp; Concurrency</div><div class="val">Stress Recovery · 100 -&gt; 20 VUs</div></div>
+            <div class="info-box"><div class="lbl">Local Target Endpoint</div><div class="val mono">Post-Peak Recovery Window @ http://127.0.0.1:8787</div></div>
+            <div class="info-box"><div class="lbl">Expected &rarr; Observed SLA</div><div class="val mono" style="color:#34d399;">Recovery p95 &lt; 200ms -&gt; Base 26.7ms -&gt; Peak 23.3ms -&gt; Rec 24.8ms</div></div>
+            <div class="info-box"><div class="lbl">Avg / p95 Latency</div><div class="val mono num">13.0 ms / 24.8 ms</div></div>
+          </div>
+          <div class="callout-grid">
+            <div class="callout blue"><div class="callout-title">What This Test Checks</div><div>Tracks phase-specific latency trends during the 15s cooldown stage (20 VUs) immediately following 100-VU peak stress to verify automatic recovery without lingering queue buildup.</div></div>
+            <div class="callout teal"><div class="callout-title">Why It Matters</div><div>Many systems survive peak load but stay stuck with exhausted pools or high tail latency afterward; explicit recovery gates guarantee clean self-healing.</div></div>
+          </div>
+          <div class="assertions-title">Verified Assertions (3)</div>
+          <ul class="assertions"><li class="ok"><span class="chk">&#10004;</span><span>Recovery window p95 latency: 24.8 ms (&lt; 200 ms recovery SLA)</span></li><li class="ok"><span class="chk">&#10004;</span><span>Phase progression: Baseline 26.7 ms -&gt; Peak 23.3 ms -&gt; Recovery 24.8 ms</span></li><li class="ok"><span class="chk">&#10004;</span><span>Zero post-stress errors across 4,277 recovery-window requests</span></li></ul>
+          <div class="code-grid">
+            <div><div class="code-lbl">k6 Stress Phase Latency Tracker</div><pre>if (elapsedS &lt; 14) stressBaselineMs.add(d);
+else if (elapsedS &gt;= 30 &amp;&amp; elapsedS &lt; 60) stressPeakMs.add(d);
+else if (elapsedS &gt;= 63) stressRecoveryMs.add(d); // Threshold: p(95)&lt;200</pre></div>
+            <div><div class="code-lbl">Sanitized Aggregated Metrics (JSON &mdash; 0 Tokens / 0 PII)</div><pre>{
+  &quot;baseline_phase&quot;: {
+    &quot;count&quot;: 1173,
+    &quot;min&quot;: 2.4,
+    &quot;avg&quot;: 14.9,
+    &quot;med&quot;: 13.6,
+    &quot;p90&quot;: 24.1,
+    &quot;p95&quot;: 26.7,
+    &quot;p99&quot;: 32.6,
+    &quot;max&quot;: 78.2
+  },
+  &quot;peak_phase&quot;: {
+    &quot;count&quot;: 14468,
+    &quot;min&quot;: 0.6,
+    &quot;avg&quot;: 12.2,
+    &quot;med&quot;: 10.8,
+    &quot;p90&quot;: 21.0,
+    &quot;p95&quot;: 23.3,
+    &quot;p99&quot;: 27.0,
+    &quot;max&quot;: 74.6
+  },
+  &quot;recovery_phase&quot;: {
+    &quot;count&quot;: 4277,
+    &quot;min&quot;: 1.3,
+    &quot;avg&quot;: 13.0,
+    &quot;med&quot;: 11.6,
+    &quot;p90&quot;: 22.1,
+    &quot;p95&quot;: 24.8,
+    &quot;p99&quot;: 29.0,
+    &quot;max&quot;: 106.0
+  }
+}</pre></div>
+          </div>
+        </div>
+      </article>
+      <article class="card test-card passed" data-status="passed" data-suite="soak" data-category="soak">
+        <div class="test-summary" onclick="this.parentElement.classList.toggle('open')">
+          <div class="test-left">
+            <span class="tc-id">S02-TC03</span>
+            <span class="method-pill method-GET">SOAK</span>
+            <span class="api-tag">Soak Test</span>
+            <span class="test-title">Sustained Soak Endurance Latency Drift (30 VUs x 90s Steady)</span>
+          </div>
+          <div class="test-right">
+            <span class="dur-pill num">p95: 29.2 ms</span>
             <span class="status-pill passed">PASSED</span>
             <span class="chevron no-print">&#9660;</span>
           </div>
@@ -691,43 +556,55 @@ check(res, {
         <div class="test-details">
           <div class="detail-grid">
             <div class="info-box"><div class="lbl">Test Profile &amp; Concurrency</div><div class="val">Soak · 30 VUs (90s steady)</div></div>
-            <div class="info-box"><div class="lbl">Local Target Endpoint</div><div class="val mono">GET http://127.0.0.1:8787/api/quotes</div></div>
-            <div class="info-box"><div class="lbl">Expected &rarr; Observed SLA</div><div class="val mono" style="color:#34d399;">Drift &lt;= 25% &amp; p95 &lt; 200ms -&gt; p95 22.8ms (drift +5.8%)</div></div>
-            <div class="info-box"><div class="lbl">Avg / p95 Latency</div><div class="val mono num">15.0 ms / 22.8 ms</div></div>
+            <div class="info-box"><div class="lbl">Local Target Endpoint</div><div class="val mono">4-Endpoint Sustained Endurance @ http://127.0.0.1:8787</div></div>
+            <div class="info-box"><div class="lbl">Expected &rarr; Observed SLA</div><div class="val mono" style="color:#34d399;">Drift &lt;= +/-25% &amp; p95 &lt; 250ms -&gt; 1st 27.6ms -&gt; 2nd 29.2ms (+5.8%)</div></div>
+            <div class="info-box"><div class="lbl">Avg / p95 Latency</div><div class="val mono num">15.7 ms / 29.2 ms</div></div>
           </div>
           <div class="callout-grid">
-            <div class="callout blue"><div class="callout-title">What This Test Checks</div><div>Compares first-half vs second-half p95 latency across the sustained soak window while validating 100% HTTP 200 and non-empty JSON quote responses.</div></div>
-            <div class="callout teal"><div class="callout-title">Why It Matters</div><div>Upward latency drift over time is an early warning sign of garbage-collection pressure, slow memory leaks, or unindexed growing state.</div></div>
+            <div class="callout blue"><div class="callout-title">What This Test Checks</div><div>Holds 30 steady VUs continuously for 90s (extendable to 30m+ via -SoakSteadySec) and compares 1st-half vs 2nd-half p95 latency to catch gradual GC or socket degradation.</div></div>
+            <div class="callout teal"><div class="callout-title">Why It Matters</div><div>Short tests miss slow resource exhaustion and gradual latency creep; half-window drift comparison quantitatively proves steady-state endurance.</div></div>
           </div>
-          <div class="assertions-title">Verified Assertions (4)</div>
-          <ul class="assertions"><li class="ok"><span class="chk">&#10004;</span><span>quotes status is 200: 2,823/2,823 passed</span></li><li class="ok"><span class="chk">&#10004;</span><span>quotes array populated: 2,823/2,823 passed</span></li><li class="ok"><span class="chk">&#10004;</span><span>SLA p95 latency 22.8 ms &lt; 200 ms threshold</span></li><li class="ok"><span class="chk">&#10004;</span><span>Latency drift check passed: 1st half p95 27.6 ms -&gt; 2nd half p95 29.2 ms (+5.8% within +/-25%)</span></li></ul>
+          <div class="assertions-title">Verified Assertions (3)</div>
+          <ul class="assertions"><li class="ok"><span class="chk">&#10004;</span><span>Half-window p95 drift: 27.6 ms -&gt; 29.2 ms (+5.8% within +/-25%)</span></li><li class="ok"><span class="chk">&#10004;</span><span>Overall soak p95 latency: 28.4 ms (&lt; 250 ms SLA across 11,292 reqs)</span></li><li class="ok"><span class="chk">&#10004;</span><span>Endurance checks: 31,053/31,053 passed (0% errors)</span></li></ul>
           <div class="code-grid">
             <div><div class="code-lbl">k6 Soak Half-Window Drift Tracker</div><pre>const midPoint = 10 + SOAK_STEADY_S / 2;
-if (elapsedS &gt;= 10 &amp;&amp; elapsedS &lt; midPoint) soakFirstHalfMs.add(durationMs);
-else if (elapsedS &gt;= midPoint &amp;&amp; elapsedS &lt;= 10 + SOAK_STEADY_S) soakSecondHalfMs.add(durationMs);</pre></div>
+if (elapsedS &gt;= 10 &amp;&amp; elapsedS &lt; midPoint) soakFirstHalfMs.add(d);
+else if (elapsedS &gt;= midPoint &amp;&amp; elapsedS &lt;= 10 + SOAK_STEADY_S) soakSecondHalfMs.add(d);</pre></div>
             <div><div class="code-lbl">Sanitized Aggregated Metrics (JSON &mdash; 0 Tokens / 0 PII)</div><pre>{
-  &quot;count&quot;: 2823,
-  &quot;min&quot;: 5.8,
-  &quot;avg&quot;: 15.0,
-  &quot;med&quot;: 15.0,
-  &quot;p90&quot;: 19.9,
-  &quot;p95&quot;: 22.8,
-  &quot;p99&quot;: 26.2,
-  &quot;max&quot;: 73.5,
-  &quot;soak_first_half_p95_ms&quot;: 27.6,
-  &quot;soak_second_half_p95_ms&quot;: 29.2,
+  &quot;total_reqs&quot;: 11292,
+  &quot;rps&quot;: 102.05,
+  &quot;first_half&quot;: {
+    &quot;count&quot;: 5067,
+    &quot;min&quot;: 1.8,
+    &quot;avg&quot;: 15.0,
+    &quot;med&quot;: 14.1,
+    &quot;p90&quot;: 24.0,
+    &quot;p95&quot;: 27.6,
+    &quot;p99&quot;: 32.7,
+    &quot;max&quot;: 90.6
+  },
+  &quot;second_half&quot;: {
+    &quot;count&quot;: 5038,
+    &quot;min&quot;: 1.7,
+    &quot;avg&quot;: 15.7,
+    &quot;med&quot;: 15.3,
+    &quot;p90&quot;: 24.7,
+    &quot;p95&quot;: 29.2,
+    &quot;p99&quot;: 33.1,
+    &quot;max&quot;: 81.3
+  },
   &quot;p95_drift_pct&quot;: 5.8
 }</pre></div>
           </div>
         </div>
       </article>
-      <article class="card test-card passed" data-status="passed" data-suite="soak" data-category="positive">
+      <article class="card test-card passed" data-status="passed" data-suite="soak" data-category="soak">
         <div class="test-summary" onclick="this.parentElement.classList.toggle('open')">
           <div class="test-left">
-            <span class="tc-id">TC-07</span>
-            <span class="method-pill method-POST">POST</span>
+            <span class="tc-id">S02-TC04</span>
+            <span class="method-pill method-NEG">MEMORY</span>
             <span class="api-tag">Soak Test</span>
-            <span class="test-title">Soak Test (30 VUs x 90s) — Sustained Writes, Correlation &amp; Memory Stability</span>
+            <span class="test-title">Sustained Soak Server Memory &amp; Bounded Ring-Buffer Check (30 VUs x 90s)</span>
           </div>
           <div class="test-right">
             <span class="dur-pill num">p95: 32.5 ms</span>
@@ -737,81 +614,26 @@ else if (elapsedS &gt;= midPoint &amp;&amp; elapsedS &lt;= 10 + SOAK_STEADY_S) s
         </div>
         <div class="test-details">
           <div class="detail-grid">
-            <div class="info-box"><div class="lbl">Test Profile &amp; Concurrency</div><div class="val">Soak · 30 VUs (90s steady)</div></div>
-            <div class="info-box"><div class="lbl">Local Target Endpoint</div><div class="val mono">POST http://127.0.0.1:8787/api/pizza</div></div>
-            <div class="info-box"><div class="lbl">Expected &rarr; Observed SLA</div><div class="val mono" style="color:#34d399;">200 OK &amp; Stable Heap -&gt; p95 32.5ms (2,823 correlated)</div></div>
+            <div class="info-box"><div class="lbl">Test Profile &amp; Concurrency</div><div class="val">Server Telemetry · /api/metrics</div></div>
+            <div class="info-box"><div class="lbl">Local Target Endpoint</div><div class="val mono">GET http://127.0.0.1:8787/api/metrics (Live V8 Heap &amp; RSS)</div></div>
+            <div class="info-box"><div class="lbl">Expected &rarr; Observed SLA</div><div class="val mono" style="color:#34d399;">Heap &lt; 150 MB &amp; Ring &lt;= 500 -&gt; Heap 5.0 -&gt; 6.0 MB (500/500)</div></div>
             <div class="info-box"><div class="lbl">Avg / p95 Latency</div><div class="val mono num">22.9 ms / 32.5 ms</div></div>
           </div>
           <div class="callout-grid">
-            <div class="callout blue"><div class="callout-title">What This Test Checks</div><div>Executes thousands of sustained parameterized POST creations while polling /api/metrics every 10s to confirm Node.js Heap/RSS stays flat and the bounded order buffer stays capped at 500.</div></div>
-            <div class="callout teal"><div class="callout-title">Why It Matters</div><div>Write-heavy stateful endpoints are the primary source of production memory leaks; combining k6 endurance load with live server memory telemetry catches leaks early.</div></div>
+            <div class="callout blue"><div class="callout-title">What This Test Checks</div><div>Polls live Node.js Heap Used, RSS memory, and stored order count every 10s during thousands of continuous POST writes to confirm bounded memory with zero heap leak.</div></div>
+            <div class="callout teal"><div class="callout-title">Why It Matters</div><div>Combining sustained write load with server-side memory telemetry catches memory leaks early before they trigger production OOM crashes.</div></div>
           </div>
-          <div class="assertions-title">Verified Assertions (6)</div>
-          <ul class="assertions"><li class="ok"><span class="chk">&#10004;</span><span>pizza status is 200: 2,823/2,823 passed</span></li><li class="ok"><span class="chk">&#10004;</span><span>pizza correlated id &gt; 0: 2,823/2,823 passed</span></li><li class="ok"><span class="chk">&#10004;</span><span>pizza ingredients populated: 2,823/2,823 passed</span></li><li class="ok"><span class="chk">&#10004;</span><span>pizza vegetarian constraint honored: 2,823/2,823 passed</span></li><li class="ok"><span class="chk">&#10004;</span><span>SLA p95 latency 32.5 ms &lt; 250 ms threshold</span></li><li class="ok"><span class="chk">&#10004;</span><span>Bounded server memory verified: Node Heap 5.0 MB -&gt; 6.0 MB (delta +1.0 MB), ring buffer capped at 500/500 orders</span></li></ul>
+          <div class="assertions-title">Verified Assertions (3)</div>
+          <ul class="assertions"><li class="ok"><span class="chk">&#10004;</span><span>Bounded V8 Heap verified: 5.0 MB -&gt; 6.0 MB (delta +1.0 MB, ceiling &lt; 150 MB)</span></li><li class="ok"><span class="chk">&#10004;</span><span>Order ring buffer stayed strictly capped at 500/500 entries across 2,823 POST writes</span></li><li class="ok"><span class="chk">&#10004;</span><span>Write correlation integrity: 2,823 correlated orders (100%)</span></li></ul>
           <div class="code-grid">
-            <div><div class="code-lbl">Server Bounded Ring-Buffer Guard + k6 Correlation</div><pre>// local_target/server.js
-if (state.recentOrders.length &gt;= MAX_RING_SIZE) state.recentOrders.shift();
+            <div><div class="code-lbl">Bounded Ring-Buffer Guard (local_target/server.js)</div><pre>if (state.recentOrders.length &gt;= MAX_RING_SIZE) state.recentOrders.shift();
 state.recentOrders.push({ id: pizzaId, vegetarian: isVegetarian, calories: totalCal });</pre></div>
             <div><div class="code-lbl">Sanitized Aggregated Metrics (JSON &mdash; 0 Tokens / 0 PII)</div><pre>{
-  &quot;count&quot;: 2823,
-  &quot;min&quot;: 11.6,
-  &quot;avg&quot;: 22.9,
-  &quot;med&quot;: 22.4,
-  &quot;p90&quot;: 30.9,
-  &quot;p95&quot;: 32.5,
-  &quot;p99&quot;: 35.0,
-  &quot;max&quot;: 102.6,
-  &quot;pizzas_correlated_total&quot;: 2823,
   &quot;server_heap_start_mb&quot;: 5.03,
   &quot;server_heap_end_mb&quot;: 5.99,
   &quot;server_heap_delta_mb&quot;: 0.96,
-  &quot;ring_buffer_entries&quot;: 500
-}</pre></div>
-          </div>
-        </div>
-      </article>
-      <article class="card test-card passed" data-status="passed" data-suite="soak" data-category="negative">
-        <div class="test-summary" onclick="this.parentElement.classList.toggle('open')">
-          <div class="test-left">
-            <span class="tc-id">TC-08</span>
-            <span class="method-pill method-NEG">AUTH-401</span>
-            <span class="api-tag">Soak Test</span>
-            <span class="test-title">Soak Test (30 VUs x 90s) — Sustained Fail-Closed 401 Security Guard</span>
-          </div>
-          <div class="test-right">
-            <span class="dur-pill num">p95: 17.9 ms</span>
-            <span class="status-pill passed">PASSED</span>
-            <span class="chevron no-print">&#9660;</span>
-          </div>
-        </div>
-        <div class="test-details">
-          <div class="detail-grid">
-            <div class="info-box"><div class="lbl">Test Profile &amp; Concurrency</div><div class="val">Soak · 30 VUs (90s steady)</div></div>
-            <div class="info-box"><div class="lbl">Local Target Endpoint</div><div class="val mono">GET http://127.0.0.1:8787/api/tools (No Auth Header)</div></div>
-            <div class="info-box"><div class="lbl">Expected &rarr; Observed SLA</div><div class="val mono" style="color:#34d399;">Strict 401 &amp; p95 &lt; 150ms -&gt; p95 17.9ms (2,823 reqs)</div></div>
-            <div class="info-box"><div class="lbl">Avg / p95 Latency</div><div class="val mono num">10.9 ms / 17.9 ms</div></div>
-          </div>
-          <div class="callout-grid">
-            <div class="callout blue"><div class="callout-title">What This Test Checks</div><div>Continuously probes the protected /api/tools route without credentials during the full soak window to confirm zero auth leaks and stable sub-150ms rejection latency.</div></div>
-            <div class="callout teal"><div class="callout-title">Why It Matters</div><div>Confirms unauthorized request rejection does not accumulate unhandled sessions, timers, or open sockets over prolonged operation.</div></div>
-          </div>
-          <div class="assertions-title">Verified Assertions (3)</div>
-          <ul class="assertions"><li class="ok"><span class="chk">&#10004;</span><span>unauth status strictly 401: 2,823/2,823 passed</span></li><li class="ok"><span class="chk">&#10004;</span><span>unauth error message matches: 2,823/2,823 passed</span></li><li class="ok"><span class="chk">&#10004;</span><span>SLA p95 latency 17.9 ms &lt; 150 ms threshold</span></li></ul>
-          <div class="code-grid">
-            <div><div class="code-lbl">k6 Soak Negative Security Guard</div><pre>const { res, body } = client.getToolsUnauthorized();
-check(res, {
-  &#x27;unauth status strictly 401&#x27;: (r) =&gt; r.status === 401,
-  &#x27;unauth error message matches&#x27;: () =&gt; body &amp;&amp; body.error === &#x27;authentication failed&#x27;,
-});</pre></div>
-            <div><div class="code-lbl">Sanitized Aggregated Metrics (JSON &mdash; 0 Tokens / 0 PII)</div><pre>{
-  &quot;count&quot;: 2823,
-  &quot;min&quot;: 1.7,
-  &quot;avg&quot;: 10.9,
-  &quot;med&quot;: 10.4,
-  &quot;p90&quot;: 16.7,
-  &quot;p95&quot;: 17.9,
-  &quot;p99&quot;: 20.7,
-  &quot;max&quot;: 59.9
+  &quot;ring_buffer_entries&quot;: 500,
+  &quot;pizzas_correlated_total&quot;: 2823
 }</pre></div>
           </div>
         </div>

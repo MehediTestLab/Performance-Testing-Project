@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231e1b4b'/%3E%3Cpath d='M7 22V10h4v12H7zm7 0V14h4v8h-4zm7 0V7h4v15h-4z' fill='%232dd4bf'/%3E%3C/svg%3E" />
-  <title>100-VU Head-to-Head Resource Benchmark — Grafana k6 (Go) vs Apache JMeter (JVM)</title>
+  <title>Suite 04: 100-VU Load-Generator Benchmark — k6 vs JMeter (S04-TC01 to S04-TC03)</title>
   <script src="https://cdn.jsdelivr.net/npm/echarts@5/dist/echarts.min.js"></script>
   <style>
     :root {
@@ -44,6 +44,13 @@
     .header-banner h1 { font-size:1.65rem; font-weight:800; letter-spacing:-.025em; line-height:1.25; }
     .header-sub { margin-top:8px; display:flex; flex-wrap:wrap; gap:16px; font-size:.85rem; color:#cbd5e1; }
     .header-sub strong { color:#fff; font-weight:600; }
+    .header-actions { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+    .nav-btn {
+      display:inline-flex; align-items:center; gap:7px; padding:10px 14px; border-radius:12px;
+      background:rgba(129,140,248,.18); color:#e0e7ff; border:1px solid rgba(129,140,248,.4);
+      font-size:.82rem; font-weight:700; text-decoration:none;
+    }
+    .nav-btn:hover { background:rgba(129,140,248,.32); }
     .print-btn {
       display:inline-flex; align-items:center; gap:8px; padding:10px 16px; border-radius:12px;
       background:#f8fafc; color:#0f172a; border:none; font-size:.84rem; font-weight:700;
@@ -217,23 +224,28 @@
       <div class="header-banner">
         <div>
           <div class="header-pill">
-            <span>&#10004; All 8/8 100-VU Head-to-Head Checks Passing</span>
+            <span>SUITE 04</span>
+            <span>&middot;</span>
+            <span>&#10004; All 3/3 100-VU Head-to-Head Checks Passing</span>
             <span>&middot;</span>
             <span>Grafana k6 (Go) vs Apache JMeter 5.6.3 (JVM)</span>
           </div>
-          <h1>100-VU Head-to-Head Resource Benchmark &mdash; k6 vs JMeter</h1>
+          <h1>Suite 04: 100-VU Head-to-Head Resource Benchmark &mdash; k6 vs JMeter</h1>
           <div class="header-sub">
             <span>Target: <strong>http://127.0.0.1:8787</strong> (Loopback Isolated)</span>
             <span>Concurrency: <strong class="num">100 VUs / 100 Threads</strong></span>
-            <span>Schedule: <strong class="num">10s Ramp + 50s Steady (150ms Think)</strong></span>
             <span>RAM Ratio: <strong class="num">3.2x Lighter (k6)</strong></span>
+            <span>Unique TCs: <strong class="num">S04-TC01 &rarr; S04-TC03 (100%)</strong></span>
           </div>
         </div>
-        <button type="button" class="print-btn no-print" onclick="window.print()"><span>&#128424; Print / Save as PDF</span></button>
+        <div class="header-actions no-print">
+          <a class="nav-btn" href="index.html">&larr; All Suites</a>
+          <button type="button" class="print-btn" onclick="window.print()"><span>&#128424; Print / Save as PDF</span></button>
+        </div>
       </div>
       <div class="meta-strip">
         <div class="meta-strip-left">
-          <span><span class="status-dot" style="background:#10b981;"></span><strong>SLA Status:</strong> 8 of 8 Passed</span>
+          <span><span class="status-dot" style="background:#10b981;"></span><strong>SLA Status:</strong> 3 of 3 Passed</span>
           <span><strong>Host Cores:</strong> 12 Logical CPUs</span>
           <span><strong>Privacy Hygiene:</strong> 0 Tokens / 0 PII Embedded</span>
         </div>
@@ -243,14 +255,14 @@
 
     <section class="kpi-grid">
       <div class="card kpi-card">
-        <div class="kpi-top"><span class="kpi-label">Test Scenarios</span><span class="kpi-icon">&#9776;</span></div>
-        <div class="kpi-value num">8</div>
-        <div class="kpi-foot"><span class="mini-pill">4 k6 &middot; 4 JMeter</span><span class="kpi-hint">Identical 100-VU</span></div>
+        <div class="kpi-top"><span class="kpi-label">Suite 04 Cases</span><span class="kpi-icon">&#9776;</span></div>
+        <div class="kpi-value num">3</div>
+        <div class="kpi-foot"><span class="mini-pill">S04-TC01..03</span><span class="kpi-hint">Go vs JVM</span></div>
       </div>
       <div class="card kpi-card emerald">
         <div class="kpi-top"><span class="kpi-label">SLA Pass Rate</span><span class="kpi-icon">&#10004;</span></div>
         <div class="kpi-value num">100%</div>
-        <div class="kpi-foot"><span class="mini-pill">8/8 Passed</span><span class="kpi-hint">0% errors</span></div>
+        <div class="kpi-foot"><span class="mini-pill">3/3 Passed</span><span class="kpi-hint">0% errors</span></div>
       </div>
       <div class="card kpi-card indigo">
         <div class="kpi-top"><span class="kpi-label">Total Requests</span><span class="kpi-icon">&#9889;</span></div>
@@ -280,83 +292,43 @@
             <circle cx="98" cy="98" r="72" fill="none" stroke="rgba(244,63,94,.22)" stroke-width="22" />
             <circle cx="98" cy="98" r="72" fill="none" stroke="#10b981" stroke-width="22" stroke-dasharray="452.39 452.39" transform="rotate(-90 98 98)" />
             <text x="98" y="94" text-anchor="middle" fill="#f1f5f9" font-size="28" font-weight="800">100%</text>
-            <text x="98" y="116" text-anchor="middle" fill="#94a3b8" font-size="12" font-weight="700">8/8 PASSED</text>
+            <text x="98" y="116" text-anchor="middle" fill="#94a3b8" font-size="12" font-weight="700">3/3 PASSED</text>
           </svg>
           <div class="legend">
-            <span class="legend-item"><span class="dot" style="background:#10b981;"></span>Passed (8)</span>
+            <span class="legend-item"><span class="dot" style="background:#10b981;"></span>Passed (3)</span>
             <span class="legend-item"><span class="dot" style="background:#f43f5e;"></span>Failed (0)</span>
           </div>
         </div>
       </div>
       <div class="card panel">
         <div class="panel-head">
-          <div><h2>p95 Response Time by Test Case (TC-01 &rarr; TC-08)</h2><div class="panel-sub">Grafana k6 (blue, 100 VUs) vs Apache JMeter (amber, 100 Threads) on 127.0.0.1</div></div>
+          <div><h2>p95 Latency Across Suite 04 Scenarios (S04-TC01 &rarr; S04-TC03)</h2><div class="panel-sub">Observed p95 response time paired with Go vs JVM RAM, CPU &amp; throughput verification gates</div></div>
           <span class="tag-pill">100-VU Parity</span>
         </div>
         <div class="bar-list">
           <div class="bar-row">
-            <div class="bar-label" title="TC-01: Grafana k6 (100 VUs) — Config Endpoint Throughput &amp; JSON Schema">
-              <span class="bar-tc">TC-01</span>
-              <span>k6 · GET /api/config</span>
+            <div class="bar-label" title="S04-TC01: 100-VU Load-Generator Memory Footprint &amp; Efficiency (k6 Go vs JMeter JVM)">
+              <span class="bar-tc">S04-TC01</span>
+              <span>Engine RAM Efficiency (Go vs JVM)</span>
             </div>
-            <div class="bar-track"><div class="bar-fill pass-0" style="width:46.5%;"></div></div>
-            <div class="bar-val num">15.8 ms</div>
+            <div class="bar-track"><div class="bar-fill pass-0" style="width:72.5%;"></div></div>
+            <div class="bar-val num">23.2 ms</div>
           </div>
           <div class="bar-row">
-            <div class="bar-label" title="TC-02: Grafana k6 (100 VUs) — Quotes Feed High-Concurrency Read Scaling">
-              <span class="bar-tc">TC-02</span>
-              <span>k6 · GET /api/quotes</span>
-            </div>
-            <div class="bar-track"><div class="bar-fill pass-0" style="width:53.2%;"></div></div>
-            <div class="bar-val num">18.1 ms</div>
-          </div>
-          <div class="bar-row">
-            <div class="bar-label" title="TC-03: Grafana k6 (100 VUs) — CSV-Parameterized Write Load &amp; JSON Correlation">
-              <span class="bar-tc">TC-03</span>
-              <span>k6 · POST /api/pizza</span>
-            </div>
-            <div class="bar-track"><div class="bar-fill pass-0" style="width:80.0%;"></div></div>
-            <div class="bar-val num">27.2 ms</div>
-          </div>
-          <div class="bar-row">
-            <div class="bar-label" title="TC-04: Grafana k6 (100 VUs) — Fail-Closed 401 Negative Security Guard">
-              <span class="bar-tc">TC-04</span>
-              <span>k6 · GET /api/tools (401)</span>
-            </div>
-            <div class="bar-track"><div class="bar-fill pass-0" style="width:39.7%;"></div></div>
-            <div class="bar-val num">13.5 ms</div>
-          </div>
-          <div class="bar-row">
-            <div class="bar-label" title="TC-05: Apache JMeter (100 Threads) — Config Endpoint Throughput &amp; JSONPath Assertion">
-              <span class="bar-tc">TC-05</span>
-              <span>JMeter · GET /api/config</span>
-            </div>
-            <div class="bar-track"><div class="bar-fill pass-1" style="width:55.9%;"></div></div>
-            <div class="bar-val num">19.0 ms</div>
-          </div>
-          <div class="bar-row">
-            <div class="bar-label" title="TC-06: Apache JMeter (100 Threads) — Quotes Feed High-Concurrency Read Parity">
-              <span class="bar-tc">TC-06</span>
-              <span>JMeter · GET /api/quotes</span>
-            </div>
-            <div class="bar-track"><div class="bar-fill pass-1" style="width:58.8%;"></div></div>
-            <div class="bar-val num">20.0 ms</div>
-          </div>
-          <div class="bar-row">
-            <div class="bar-label" title="TC-07: Apache JMeter (100 Threads) — CSV Parameterized Write &amp; JSONPostProcessor">
-              <span class="bar-tc">TC-07</span>
-              <span>JMeter · POST /api/pizza</span>
+            <div class="bar-label" title="S04-TC02: 100-VU CPU Utilization &amp; Startup/Teardown Overhead (Go vs JVM JIT Trade-Off)">
+              <span class="bar-tc">S04-TC02</span>
+              <span>CPU &amp; Startup Overhead</span>
             </div>
             <div class="bar-track"><div class="bar-fill pass-1" style="width:100.0%;"></div></div>
-            <div class="bar-val num">34.0 ms</div>
+            <div class="bar-val num">32.0 ms</div>
           </div>
           <div class="bar-row">
-            <div class="bar-label" title="TC-08: Apache JMeter (100 Threads) — Fail-Closed 401 Negative Security Guard">
-              <span class="bar-tc">TC-08</span>
-              <span>JMeter · GET /api/tools (401)</span>
+            <div class="bar-label" title="S04-TC03: 100-VU Sustained Throughput, Tail Latency &amp; Functional Parity (k6 vs JMeter)">
+              <span class="bar-tc">S04-TC03</span>
+              <span>100-VU Throughput &amp; p95 Parity</span>
             </div>
-            <div class="bar-track"><div class="bar-fill pass-1" style="width:52.9%;"></div></div>
-            <div class="bar-val num">18.0 ms</div>
+            <div class="bar-track"><div class="bar-fill pass-0" style="width:100.0%;"></div></div>
+            <div class="bar-val num">32.0 ms</div>
           </div>
         </div>
       </div>
@@ -424,398 +396,170 @@
     </section>
 
     <section class="toolbar">
-      <h2>Detailed Test Case Verification (8 Identical 100-VU Scenarios)</h2>
+      <h2>Suite 04 Detailed Verification (3 Unique Engine Benchmark Scenarios)</h2>
       <div class="filter-group no-print">
-        <button class="filter-btn active" onclick="filterTests('all', this)">All (8)</button>
-        <button class="filter-btn" onclick="filterTests('passed', this)">Passed (8)</button>
+        <button class="filter-btn active" onclick="filterTests('all', this)">All (3)</button>
+        <button class="filter-btn" onclick="filterTests('passed', this)">Passed (3)</button>
         <button class="filter-btn" onclick="filterTests('failed', this)">Failed (0)</button>
-        <button class="filter-btn" onclick="filterTests('k6', this)">Grafana k6 (4)</button>
-        <button class="filter-btn" onclick="filterTests('jmeter', this)">Apache JMeter (4)</button>
-        <button class="filter-btn" onclick="filterTests('negative', this)">Security 401 (2)</button>
+        <button class="filter-btn" onclick="filterTests('resource', this)">Resource Efficiency (2)</button>
+        <button class="filter-btn" onclick="filterTests('sla', this)">Throughput &amp; SLA (1)</button>
       </div>
     </section>
 
     <section class="test-list">
-      <article class="card test-card passed open" data-status="passed" data-tool="k6" data-category="positive">
+      <article class="card test-card passed open" data-status="passed" data-tool="k6" data-category="resource">
         <div class="test-summary" onclick="this.parentElement.classList.toggle('open')">
           <div class="test-left">
-            <span class="tc-id">TC-01</span>
-            <span class="method-pill method-GET">GET</span>
-            <span class="api-tag">Grafana k6 (Go)</span>
-            <span class="test-title">Grafana k6 (100 VUs) — Config Endpoint Throughput &amp; JSON Schema</span>
+            <span class="tc-id">S04-TC01</span>
+            <span class="method-pill method-GET">RAM-3.2X</span>
+            <span class="api-tag">Resource Efficiency</span>
+            <span class="test-title">100-VU Load-Generator Memory Footprint &amp; Efficiency (k6 Go vs JMeter JVM)</span>
           </div>
           <div class="test-right">
-            <span class="dur-pill num">p95: 15.8 ms</span>
+            <span class="dur-pill num">p95: 23.2 ms</span>
             <span class="status-pill passed">PASSED</span>
             <span class="chevron no-print">&#9660;</span>
           </div>
         </div>
         <div class="test-details">
           <div class="detail-grid">
-            <div class="info-box"><div class="lbl">Load Generator Engine</div><div class="val">Grafana k6 (Go)</div></div>
-            <div class="info-box"><div class="lbl">Local Target Endpoint</div><div class="val mono">GET http://127.0.0.1:8787/api/config</div></div>
-            <div class="info-box"><div class="lbl">Expected &rarr; Observed SLA</div><div class="val mono" style="color:#34d399;">200 OK &amp; p95 &lt; 400ms -&gt; p95 15.8ms (8,442 reqs)</div></div>
-            <div class="info-box"><div class="lbl">Avg / p95 Latency</div><div class="val mono num">9.8 ms / 15.8 ms</div></div>
+            <div class="info-box"><div class="lbl">Load Generator Engine</div><div class="val">Resource Efficiency</div></div>
+            <div class="info-box"><div class="lbl">Local Target Endpoint</div><div class="val mono">OS WorkingSet64 Telemetry (2s Sampling @ 100 VUs/Threads)</div></div>
+            <div class="info-box"><div class="lbl">Expected &rarr; Observed SLA</div><div class="val mono" style="color:#34d399;">Quantify RAM gap -&gt; k6 99.4 MB vs JMeter 316.2 MB (3.2x lighter)</div></div>
+            <div class="info-box"><div class="lbl">Avg / p95 Latency</div><div class="val mono num">12.3 ms / 23.2 ms</div></div>
           </div>
           <div class="callout-grid">
-            <div class="callout blue"><div class="callout-title">What This Test Checks</div><div>Runs 100 concurrent Go goroutine VUs (10s ramp + 50s steady, 150ms think time) validating HTTP 200 and local-quickpizza identity.</div></div>
-            <div class="callout teal"><div class="callout-title">Why It Matters</div><div>Establishes the lightweight Go engine baseline latency and throughput for high-concurrency read traffic.</div></div>
-          </div>
-          <div class="assertions-title">Verified Assertions (4)</div>
-          <ul class="assertions"><li class="ok"><span class="chk">&#10004;</span><span>config status is 200: 8,442/8,442 passed</span></li><li class="ok"><span class="chk">&#10004;</span><span>config valid JSON payload: 8,442/8,442 passed</span></li><li class="ok"><span class="chk">&#10004;</span><span>config target matches local-quickpizza: 8,442/8,442 passed</span></li><li class="ok"><span class="chk">&#10004;</span><span>SLA p95 latency 15.8 ms &lt; 400 ms threshold</span></li></ul>
-          <div class="code-grid">
-            <div><div class="code-lbl">Grafana k6 100-VU Config Check</div><pre>const { res, body } = client.getConfig();
-check(res, {
-  &#x27;config status is 200&#x27;: (r) =&gt; r.status === 200,
-  &#x27;config target matches local-quickpizza&#x27;: () =&gt; body &amp;&amp; body.faro_app_name === &#x27;local-quickpizza&#x27;,
-});</pre></div>
-            <div><div class="code-lbl">Sanitized Aggregated Metrics (JSON &mdash; 0 Tokens / 0 PII)</div><pre>{
-  &quot;count&quot;: 8442,
-  &quot;min&quot;: 2.9,
-  &quot;avg&quot;: 9.8,
-  &quot;med&quot;: 9.3,
-  &quot;p90&quot;: 14.1,
-  &quot;p95&quot;: 15.8,
-  &quot;p99&quot;: 19.8,
-  &quot;max&quot;: 63.8
-}</pre></div>
-          </div>
-        </div>
-      </article>
-      <article class="card test-card passed open" data-status="passed" data-tool="k6" data-category="positive">
-        <div class="test-summary" onclick="this.parentElement.classList.toggle('open')">
-          <div class="test-left">
-            <span class="tc-id">TC-02</span>
-            <span class="method-pill method-GET">GET</span>
-            <span class="api-tag">Grafana k6 (Go)</span>
-            <span class="test-title">Grafana k6 (100 VUs) — Quotes Feed High-Concurrency Read Scaling</span>
-          </div>
-          <div class="test-right">
-            <span class="dur-pill num">p95: 18.1 ms</span>
-            <span class="status-pill passed">PASSED</span>
-            <span class="chevron no-print">&#9660;</span>
-          </div>
-        </div>
-        <div class="test-details">
-          <div class="detail-grid">
-            <div class="info-box"><div class="lbl">Load Generator Engine</div><div class="val">Grafana k6 (Go)</div></div>
-            <div class="info-box"><div class="lbl">Local Target Endpoint</div><div class="val mono">GET http://127.0.0.1:8787/api/quotes</div></div>
-            <div class="info-box"><div class="lbl">Expected &rarr; Observed SLA</div><div class="val mono" style="color:#34d399;">200 OK &amp; p95 &lt; 400ms -&gt; p95 18.1ms (8,442 reqs)</div></div>
-            <div class="info-box"><div class="lbl">Avg / p95 Latency</div><div class="val mono num">12.3 ms / 18.1 ms</div></div>
-          </div>
-          <div class="callout-grid">
-            <div class="callout blue"><div class="callout-title">What This Test Checks</div><div>Sustains 100 concurrent VUs reading the quotes feed while verifying non-empty JSON array integrity on every iteration.</div></div>
-            <div class="callout teal"><div class="callout-title">Why It Matters</div><div>Measures client-side JSON parsing and HTTP keep-alive connection efficiency at scale in Go vs JVM.</div></div>
+            <div class="callout blue"><div class="callout-title">What This Test Checks</div><div>Samples OS WorkingSet64 RAM every 2 seconds across identical 100-VU/100-Thread runs to measure peak RAM, average RAM, KB per virtual user, and requests/sec per MB of memory.</div></div>
+            <div class="callout teal"><div class="callout-title">Why It Matters</div><div>Memory per virtual user determines how many load-generator cloud nodes you must pay for when scaling to 1,000-10,000+ concurrent users.</div></div>
           </div>
           <div class="assertions-title">Verified Assertions (3)</div>
-          <ul class="assertions"><li class="ok"><span class="chk">&#10004;</span><span>quotes status is 200: 8,442/8,442 passed</span></li><li class="ok"><span class="chk">&#10004;</span><span>quotes array populated: 8,442/8,442 passed</span></li><li class="ok"><span class="chk">&#10004;</span><span>SLA p95 latency 18.1 ms &lt; 400 ms threshold</span></li></ul>
+          <ul class="assertions"><li class="ok"><span class="chk">&#10004;</span><span>Grafana k6 (Go goroutines): Peak 99.4 MB / Avg 91.9 MB (1018 KB/VU, 5.60 req/s per MB)</span></li><li class="ok"><span class="chk">&#10004;</span><span>Apache JMeter (JVM threads): Peak 316.2 MB / Avg 227.2 MB (3238 KB/Thread, 1.66 req/s per MB)</span></li><li class="ok"><span class="chk">&#10004;</span><span>Verified efficiency gain: k6 used 68.6% less peak RAM (3.2x lighter footprint at 100 VUs)</span></li></ul>
           <div class="code-grid">
-            <div><div class="code-lbl">Grafana k6 100-VU Quotes Check</div><pre>const { res, body } = client.getQuotes();
-check(res, {
-  &#x27;quotes status is 200&#x27;: (r) =&gt; r.status === 200,
-  &#x27;quotes array populated&#x27;: () =&gt; body &amp;&amp; Array.isArray(body.quotes) &amp;&amp; body.quotes.length &gt; 0,
-});</pre></div>
+            <div><div class="code-lbl">2s Live OS Process Memory Sampler (PowerShell)</div><pre>$p = Get-Process -Id $proc.Id
+$ramMb = [math]::Round($p.WorkingSet64 / 1MB, 1)
+# Sampled every 2s across identical 60s 100-VU runs (k6 Go vs JMeter JVM)</pre></div>
             <div><div class="code-lbl">Sanitized Aggregated Metrics (JSON &mdash; 0 Tokens / 0 PII)</div><pre>{
-  &quot;count&quot;: 8442,
-  &quot;min&quot;: 4.6,
-  &quot;avg&quot;: 12.3,
-  &quot;med&quot;: 12.0,
-  &quot;p90&quot;: 16.6,
-  &quot;p95&quot;: 18.1,
-  &quot;p99&quot;: 22.4,
-  &quot;max&quot;: 82.1
+  &quot;k6_peak_ram_mb&quot;: 99.4,
+  &quot;k6_avg_ram_mb&quot;: 91.9,
+  &quot;k6_kb_per_vu&quot;: 1017.9,
+  &quot;k6_rps_per_mb&quot;: 5.6,
+  &quot;jmeter_peak_ram_mb&quot;: 316.2,
+  &quot;jmeter_avg_ram_mb&quot;: 227.2,
+  &quot;jmeter_kb_per_thread&quot;: 3237.9,
+  &quot;jmeter_rps_per_mb&quot;: 1.66,
+  &quot;ram_ratio_jvm_to_go&quot;: 3.2
 }</pre></div>
           </div>
         </div>
       </article>
-      <article class="card test-card passed" data-status="passed" data-tool="k6" data-category="positive">
+      <article class="card test-card passed open" data-status="passed" data-tool="jmeter" data-category="resource">
         <div class="test-summary" onclick="this.parentElement.classList.toggle('open')">
           <div class="test-left">
-            <span class="tc-id">TC-03</span>
-            <span class="method-pill method-POST">POST</span>
-            <span class="api-tag">Grafana k6 (Go)</span>
-            <span class="test-title">Grafana k6 (100 VUs) — CSV-Parameterized Write Load &amp; JSON Correlation</span>
+            <span class="tc-id">S04-TC02</span>
+            <span class="method-pill method-NEG">CPU+WALL</span>
+            <span class="api-tag">Resource Efficiency</span>
+            <span class="test-title">100-VU CPU Utilization &amp; Startup/Teardown Overhead (Go vs JVM JIT Trade-Off)</span>
           </div>
           <div class="test-right">
-            <span class="dur-pill num">p95: 27.2 ms</span>
+            <span class="dur-pill num">p95: 32.0 ms</span>
             <span class="status-pill passed">PASSED</span>
             <span class="chevron no-print">&#9660;</span>
           </div>
         </div>
         <div class="test-details">
           <div class="detail-grid">
-            <div class="info-box"><div class="lbl">Load Generator Engine</div><div class="val">Grafana k6 (Go)</div></div>
-            <div class="info-box"><div class="lbl">Local Target Endpoint</div><div class="val mono">POST http://127.0.0.1:8787/api/pizza</div></div>
-            <div class="info-box"><div class="lbl">Expected &rarr; Observed SLA</div><div class="val mono" style="color:#34d399;">200 OK &amp; 100% correlation -&gt; p95 27.2ms (8,442 IDs)</div></div>
-            <div class="info-box"><div class="lbl">Avg / p95 Latency</div><div class="val mono num">19.8 ms / 27.2 ms</div></div>
+            <div class="info-box"><div class="lbl">Load Generator Engine</div><div class="val">Resource Efficiency</div></div>
+            <div class="info-box"><div class="lbl">Local Target Endpoint</div><div class="val mono">OS TotalProcessorTime &amp; Wall-Clock Profiler (60s Schedule)</div></div>
+            <div class="info-box"><div class="lbl">Expected &rarr; Observed SLA</div><div class="val mono" style="color:#34d399;">Wall 61.2s vs 76.7s | CPU 37.5s vs 31.8s</div></div>
+            <div class="info-box"><div class="lbl">Avg / p95 Latency</div><div class="val mono num">17.4 ms / 32.0 ms</div></div>
           </div>
           <div class="callout-grid">
-            <div class="callout blue"><div class="callout-title">What This Test Checks</div><div>Executes CSV-parameterized POST payloads across 100 VUs, extracting pizza.id and validating vegetarian business rules.</div></div>
-            <div class="callout teal"><div class="callout-title">Why It Matters</div><div>Tests write/serialization throughput and correlation accuracy under high concurrency without memory bloat.</div></div>
-          </div>
-          <div class="assertions-title">Verified Assertions (5)</div>
-          <ul class="assertions"><li class="ok"><span class="chk">&#10004;</span><span>pizza status is 200: 8,442/8,442 passed</span></li><li class="ok"><span class="chk">&#10004;</span><span>pizza correlated id &gt; 0: 8,442/8,442 passed</span></li><li class="ok"><span class="chk">&#10004;</span><span>pizza ingredients populated: 8,442/8,442 passed</span></li><li class="ok"><span class="chk">&#10004;</span><span>pizza vegetarian constraint honored: 8,442/8,442 passed</span></li><li class="ok"><span class="chk">&#10004;</span><span>SLA p95 latency 27.2 ms &lt; 500 ms threshold</span></li></ul>
-          <div class="code-grid">
-            <div><div class="code-lbl">Grafana k6 100-VU Write + Correlation (Token Redacted)</div><pre>const { res, body } = client.createPizza(profile);
-const hasCorrelation = Boolean(body &amp;&amp; body.pizza &amp;&amp; body.pizza.id &gt; 0);
-correlationSuccess.add(hasCorrelation);</pre></div>
-            <div><div class="code-lbl">Sanitized Aggregated Metrics (JSON &mdash; 0 Tokens / 0 PII)</div><pre>{
-  &quot;count&quot;: 8442,
-  &quot;min&quot;: 10.5,
-  &quot;avg&quot;: 19.8,
-  &quot;med&quot;: 19.5,
-  &quot;p90&quot;: 25.0,
-  &quot;p95&quot;: 27.2,
-  &quot;p99&quot;: 32.0,
-  &quot;max&quot;: 82.1,
-  &quot;pizzas_correlated_total&quot;: 8442
-}</pre></div>
-          </div>
-        </div>
-      </article>
-      <article class="card test-card passed" data-status="passed" data-tool="k6" data-category="negative">
-        <div class="test-summary" onclick="this.parentElement.classList.toggle('open')">
-          <div class="test-left">
-            <span class="tc-id">TC-04</span>
-            <span class="method-pill method-NEG">AUTH-401</span>
-            <span class="api-tag">Grafana k6 (Go)</span>
-            <span class="test-title">Grafana k6 (100 VUs) — Fail-Closed 401 Negative Security Guard</span>
-          </div>
-          <div class="test-right">
-            <span class="dur-pill num">p95: 13.5 ms</span>
-            <span class="status-pill passed">PASSED</span>
-            <span class="chevron no-print">&#9660;</span>
-          </div>
-        </div>
-        <div class="test-details">
-          <div class="detail-grid">
-            <div class="info-box"><div class="lbl">Load Generator Engine</div><div class="val">Grafana k6 (Go)</div></div>
-            <div class="info-box"><div class="lbl">Local Target Endpoint</div><div class="val mono">GET http://127.0.0.1:8787/api/tools (No Auth Header)</div></div>
-            <div class="info-box"><div class="lbl">Expected &rarr; Observed SLA</div><div class="val mono" style="color:#34d399;">Strict 401 &amp; p95 &lt; 350ms -&gt; p95 13.5ms (8,442 reqs)</div></div>
-            <div class="info-box"><div class="lbl">Avg / p95 Latency</div><div class="val mono num">7.2 ms / 13.5 ms</div></div>
-          </div>
-          <div class="callout-grid">
-            <div class="callout blue"><div class="callout-title">What This Test Checks</div><div>Continuously probes unauthenticated /api/tools across 100 VUs using k6 expectedStatuses(401) to prove clean 401 enforcement.</div></div>
-            <div class="callout teal"><div class="callout-title">Why It Matters</div><div>Ensures expected negative status handling stays clean and fast at high concurrency without polluting error metrics.</div></div>
+            <div class="callout blue"><div class="callout-title">What This Test Checks</div><div>Measures total process CPU seconds, host CPU utilization %, and end-to-end wall-clock overhead (process boot + test window + teardown) for both engines.</div></div>
+            <div class="callout teal"><div class="callout-title">Why It Matters</div><div>Reveals the objective Go vs JVM trade-off: Go starts and exits nearly instantly (ideal for fast CI pipelines), while JVM&#x27;s JIT compiler trades slower startup + higher RAM for competitive steady-state CPU.</div></div>
           </div>
           <div class="assertions-title">Verified Assertions (3)</div>
-          <ul class="assertions"><li class="ok"><span class="chk">&#10004;</span><span>unauth status strictly 401: 8,442/8,442 passed</span></li><li class="ok"><span class="chk">&#10004;</span><span>unauth error message matches: 8,442/8,442 passed</span></li><li class="ok"><span class="chk">&#10004;</span><span>SLA p95 latency 13.5 ms &lt; 350 ms threshold</span></li></ul>
+          <ul class="assertions"><li class="ok"><span class="chk">&#10004;</span><span>Wall-clock startup/teardown speed: k6 finished in 61.22s vs JMeter 76.71s (k6 +15.49s faster)</span></li><li class="ok"><span class="chk">&#10004;</span><span>Grafana k6 CPU: 37.48s total CPU (5.1% host utilization across 33,768 reqs)</span></li><li class="ok"><span class="chk">&#10004;</span><span>Apache JMeter JVM CPU: 31.84s total CPU (3.5% host utilization across 31,404 reqs)</span></li></ul>
           <div class="code-grid">
-            <div><div class="code-lbl">Grafana k6 Negative 401 Guard</div><pre>const { res, body } = client.getToolsUnauthorized();
-check(res, {
-  &#x27;unauth status strictly 401&#x27;: (r) =&gt; r.status === 401,
-  &#x27;unauth error message matches&#x27;: () =&gt; body &amp;&amp; body.error === &#x27;authentication failed&#x27;,
-});</pre></div>
+            <div><div class="code-lbl">Process CPU &amp; Wall-Clock Telemetry</div><pre>$cpuNow = [double]$p.TotalProcessorTime.TotalSeconds
+$cpuHostPct = ($cpuNow / ($wallSec * [Environment]::ProcessorCount)) * 100</pre></div>
             <div><div class="code-lbl">Sanitized Aggregated Metrics (JSON &mdash; 0 Tokens / 0 PII)</div><pre>{
-  &quot;count&quot;: 8442,
-  &quot;min&quot;: 0.9,
-  &quot;avg&quot;: 7.2,
-  &quot;med&quot;: 6.6,
-  &quot;p90&quot;: 11.5,
-  &quot;p95&quot;: 13.5,
-  &quot;p99&quot;: 17.1,
-  &quot;max&quot;: 71.8
+  &quot;k6_wall_sec&quot;: 61.22,
+  &quot;jmeter_wall_sec&quot;: 76.71,
+  &quot;wall_diff_sec&quot;: 15.49,
+  &quot;k6_cpu_total_sec&quot;: 37.48,
+  &quot;k6_avg_cpu_host_pct&quot;: 5.1,
+  &quot;jmeter_cpu_total_sec&quot;: 31.84,
+  &quot;jmeter_avg_cpu_host_pct&quot;: 3.5
 }</pre></div>
           </div>
         </div>
       </article>
-      <article class="card test-card passed" data-status="passed" data-tool="jmeter" data-category="positive">
+      <article class="card test-card passed" data-status="passed" data-tool="k6" data-category="sla">
         <div class="test-summary" onclick="this.parentElement.classList.toggle('open')">
           <div class="test-left">
-            <span class="tc-id">TC-05</span>
-            <span class="method-pill method-GET">GET</span>
-            <span class="api-tag">Apache JMeter (JVM)</span>
-            <span class="test-title">Apache JMeter (100 Threads) — Config Endpoint Throughput &amp; JSONPath Assertion</span>
+            <span class="tc-id">S04-TC03</span>
+            <span class="method-pill method-POST">557 RPS</span>
+            <span class="api-tag">Throughput &amp; SLA</span>
+            <span class="test-title">100-VU Sustained Throughput, Tail Latency &amp; Functional Parity (k6 vs JMeter)</span>
           </div>
           <div class="test-right">
-            <span class="dur-pill num">p95: 19.0 ms</span>
+            <span class="dur-pill num">p95: 32.0 ms</span>
             <span class="status-pill passed">PASSED</span>
             <span class="chevron no-print">&#9660;</span>
           </div>
         </div>
         <div class="test-details">
           <div class="detail-grid">
-            <div class="info-box"><div class="lbl">Load Generator Engine</div><div class="val">Apache JMeter (JVM)</div></div>
-            <div class="info-box"><div class="lbl">Local Target Endpoint</div><div class="val mono">GET http://127.0.0.1:8787/api/config</div></div>
-            <div class="info-box"><div class="lbl">Expected &rarr; Observed SLA</div><div class="val mono" style="color:#34d399;">200 OK &amp; p95 &lt; 400ms -&gt; p95 19.0ms (7,888 reqs)</div></div>
-            <div class="info-box"><div class="lbl">Avg / p95 Latency</div><div class="val mono num">15.2 ms / 19.0 ms</div></div>
+            <div class="info-box"><div class="lbl">Load Generator Engine</div><div class="val">Throughput &amp; SLA</div></div>
+            <div class="info-box"><div class="lbl">Local Target Endpoint</div><div class="val mono">4-Endpoint Identical Journey @ http://127.0.0.1:8787 (100 VUs)</div></div>
+            <div class="info-box"><div class="lbl">Expected &rarr; Observed SLA</div><div class="val mono" style="color:#34d399;">0% err &amp; p95 &lt; 500ms -&gt; k6 556.7 req/s (23.2ms) | JM 526.5 req/s (32.0ms)</div></div>
+            <div class="info-box"><div class="lbl">Avg / p95 Latency</div><div class="val mono num">14.8 ms / 32.0 ms</div></div>
           </div>
           <div class="callout-grid">
-            <div class="callout blue"><div class="callout-title">What This Test Checks</div><div>Executes 100 JVM OS threads (10s ramp + 50s steady, 150ms ConstantTimer) running identical GET /api/config assertions.</div></div>
-            <div class="callout teal"><div class="callout-title">Why It Matters</div><div>Directly compares JVM thread-per-user scheduling and memory footprint against k6 goroutines on the exact same local endpoint.</div></div>
+            <div class="callout blue"><div class="callout-title">What This Test Checks</div><div>Verifies both engines achieve 0% HTTP errors, 100% functional/correlation/401 assertions, and sub-500ms p95 across all 4 endpoints under identical 100-VU local loopback load.</div></div>
+            <div class="callout teal"><div class="callout-title">Why It Matters</div><div>Confirms that the observed RAM/CPU differences come from genuinely equivalent high-concurrency workloads — making the resource benchmark scientifically fair.</div></div>
           </div>
-          <div class="assertions-title">Verified Assertions (4)</div>
-          <ul class="assertions"><li class="ok"><span class="chk">&#10004;</span><span>All JMeter samplers passed: 7,888/7,888 (0 failures, HTTP {&#x27;200&#x27;: 7888})</span></li><li class="ok"><span class="chk">&#10004;</span><span>ResponseAssertion verified HTTP 200 on every sampler</span></li><li class="ok"><span class="chk">&#10004;</span><span>JSONPathAssertion verified $.faro_app_name == &#x27;local-quickpizza&#x27;</span></li><li class="ok"><span class="chk">&#10004;</span><span>SLA p95 latency 19.0 ms &lt; 400 ms threshold</span></li></ul>
+          <div class="assertions-title">Verified Assertions (3)</div>
+          <ul class="assertions"><li class="ok"><span class="chk">&#10004;</span><span>Grafana k6 (100 VUs): 33,768 reqs (556.66 req/s), overall p95 23.2 ms, 92,862 checks passed, 0.0% errors</span></li><li class="ok"><span class="chk">&#10004;</span><span>Apache JMeter (100 Threads): 31,404 reqs (526.46 req/s), overall p95 32.0 ms, 0 failures, 0.0% errors</span></li><li class="ok"><span class="chk">&#10004;</span><span>Full 4-endpoint parity verified (config, quotes, CSV POST pizza + 8,442 correlated IDs, fail-closed 401 guard)</span></li></ul>
           <div class="code-grid">
-            <div><div class="code-lbl">JMeter 100-Thread Plan Config (Sanitized)</div><pre>ThreadGroup: num_threads=100, ramp_time=10s, duration=60s, same_user_on_next_iteration=true
-ConstantTimer: 150ms
-JSONPathAssertion: $.faro_app_name == &#x27;local-quickpizza&#x27;</pre></div>
+            <div><div class="code-lbl">Matched 100-VU Workload Specification</div><pre>// Both tools: 100 VUs/Threads, 10s ramp-up, 60s total, 150ms think time, keep-alive ON
+// Same 4 routes: GET /api/config, GET /api/quotes, POST /api/pizza (CSV), GET /api/tools (401)</pre></div>
             <div><div class="code-lbl">Sanitized Aggregated Metrics (JSON &mdash; 0 Tokens / 0 PII)</div><pre>{
-  &quot;count&quot;: 7888,
-  &quot;passed&quot;: 7888,
-  &quot;failed&quot;: 0,
-  &quot;error_pct&quot;: 0.0,
-  &quot;rps&quot;: 132.24,
-  &quot;min&quot;: 4.0,
-  &quot;avg&quot;: 15.2,
-  &quot;med&quot;: 16.0,
-  &quot;p90&quot;: 18.0,
-  &quot;p95&quot;: 19.0,
-  &quot;p99&quot;: 21.0,
-  &quot;max&quot;: 39.0,
-  &quot;codes&quot;: {
-    &quot;200&quot;: 7888
-  }
-}</pre></div>
-          </div>
-        </div>
-      </article>
-      <article class="card test-card passed" data-status="passed" data-tool="jmeter" data-category="positive">
-        <div class="test-summary" onclick="this.parentElement.classList.toggle('open')">
-          <div class="test-left">
-            <span class="tc-id">TC-06</span>
-            <span class="method-pill method-GET">GET</span>
-            <span class="api-tag">Apache JMeter (JVM)</span>
-            <span class="test-title">Apache JMeter (100 Threads) — Quotes Feed High-Concurrency Read Parity</span>
-          </div>
-          <div class="test-right">
-            <span class="dur-pill num">p95: 20.0 ms</span>
-            <span class="status-pill passed">PASSED</span>
-            <span class="chevron no-print">&#9660;</span>
-          </div>
-        </div>
-        <div class="test-details">
-          <div class="detail-grid">
-            <div class="info-box"><div class="lbl">Load Generator Engine</div><div class="val">Apache JMeter (JVM)</div></div>
-            <div class="info-box"><div class="lbl">Local Target Endpoint</div><div class="val mono">GET http://127.0.0.1:8787/api/quotes</div></div>
-            <div class="info-box"><div class="lbl">Expected &rarr; Observed SLA</div><div class="val mono" style="color:#34d399;">200 OK &amp; p95 &lt; 400ms -&gt; p95 20.0ms (7,866 reqs)</div></div>
-            <div class="info-box"><div class="lbl">Avg / p95 Latency</div><div class="val mono num">16.0 ms / 20.0 ms</div></div>
-          </div>
-          <div class="callout-grid">
-            <div class="callout blue"><div class="callout-title">What This Test Checks</div><div>Runs 100 concurrent JVM threads verifying HTTP 200 and non-empty JSON quotes array via JMeter JSONPathAssertion.</div></div>
-            <div class="callout teal"><div class="callout-title">Why It Matters</div><div>Validates latency parity between Apache HttpClient (JMeter) and Go net/http (k6) when network jitter is removed.</div></div>
-          </div>
-          <div class="assertions-title">Verified Assertions (4)</div>
-          <ul class="assertions"><li class="ok"><span class="chk">&#10004;</span><span>All JMeter samplers passed: 7,866/7,866 (0 failures, HTTP {&#x27;200&#x27;: 7866})</span></li><li class="ok"><span class="chk">&#10004;</span><span>ResponseAssertion verified HTTP 200 on every sampler</span></li><li class="ok"><span class="chk">&#10004;</span><span>JSONPathAssertion verified $.quotes[0] exists and is non-null</span></li><li class="ok"><span class="chk">&#10004;</span><span>SLA p95 latency 20.0 ms &lt; 400 ms threshold</span></li></ul>
-          <div class="code-grid">
-            <div><div class="code-lbl">JMeter Sampler &amp; JSONPath Assertion</div><pre>HTTPSamplerProxy: GET /api/quotes (use_keepalive=true)
-JSONPathAssertion: $.quotes[0] (EXPECT_NULL=false)</pre></div>
-            <div><div class="code-lbl">Sanitized Aggregated Metrics (JSON &mdash; 0 Tokens / 0 PII)</div><pre>{
-  &quot;count&quot;: 7866,
-  &quot;passed&quot;: 7866,
-  &quot;failed&quot;: 0,
-  &quot;error_pct&quot;: 0.0,
-  &quot;rps&quot;: 131.87,
-  &quot;min&quot;: 6.0,
-  &quot;avg&quot;: 16.0,
-  &quot;med&quot;: 16.0,
-  &quot;p90&quot;: 19.0,
-  &quot;p95&quot;: 20.0,
-  &quot;p99&quot;: 24.0,
-  &quot;max&quot;: 35.0,
-  &quot;codes&quot;: {
-    &quot;200&quot;: 7866
-  }
-}</pre></div>
-          </div>
-        </div>
-      </article>
-      <article class="card test-card passed" data-status="passed" data-tool="jmeter" data-category="positive">
-        <div class="test-summary" onclick="this.parentElement.classList.toggle('open')">
-          <div class="test-left">
-            <span class="tc-id">TC-07</span>
-            <span class="method-pill method-POST">POST</span>
-            <span class="api-tag">Apache JMeter (JVM)</span>
-            <span class="test-title">Apache JMeter (100 Threads) — CSV Parameterized Write &amp; JSONPostProcessor</span>
-          </div>
-          <div class="test-right">
-            <span class="dur-pill num">p95: 34.0 ms</span>
-            <span class="status-pill passed">PASSED</span>
-            <span class="chevron no-print">&#9660;</span>
-          </div>
-        </div>
-        <div class="test-details">
-          <div class="detail-grid">
-            <div class="info-box"><div class="lbl">Load Generator Engine</div><div class="val">Apache JMeter (JVM)</div></div>
-            <div class="info-box"><div class="lbl">Local Target Endpoint</div><div class="val mono">POST http://127.0.0.1:8787/api/pizza</div></div>
-            <div class="info-box"><div class="lbl">Expected &rarr; Observed SLA</div><div class="val mono" style="color:#34d399;">200 OK &amp; 100% correlation -&gt; p95 34.0ms (7,836 reqs)</div></div>
-            <div class="info-box"><div class="lbl">Avg / p95 Latency</div><div class="val mono num">23.8 ms / 34.0 ms</div></div>
-          </div>
-          <div class="callout-grid">
-            <div class="callout blue"><div class="callout-title">What This Test Checks</div><div>Shares synthetic CSV fixtures across all 100 JVM threads, submits authenticated POST payloads, and correlates $.pizza.id via JSONPostProcessor.</div></div>
-            <div class="callout teal"><div class="callout-title">Why It Matters</div><div>Benchmarks JMeter&#x27;s CSV Data Set + JSON extractor CPU/RAM cost under sustained 100-thread write concurrency.</div></div>
-          </div>
-          <div class="assertions-title">Verified Assertions (4)</div>
-          <ul class="assertions"><li class="ok"><span class="chk">&#10004;</span><span>All JMeter samplers passed: 7,836/7,836 (0 failures, HTTP {&#x27;200&#x27;: 7836})</span></li><li class="ok"><span class="chk">&#10004;</span><span>CSVDataSet parameterized every POST body from synthetic pizza_profiles.csv</span></li><li class="ok"><span class="chk">&#10004;</span><span>JSONPostProcessor correlated $.pizza.id &amp; JSONPathAssertion validated $.pizza.ingredients[0].name</span></li><li class="ok"><span class="chk">&#10004;</span><span>SLA p95 latency 34.0 ms &lt; 500 ms threshold</span></li></ul>
-          <div class="code-grid">
-            <div><div class="code-lbl">JMeter CSV + JSONPostProcessor (Token Redacted)</div><pre>CSVDataSet: ../fixtures/pizza_profiles.csv (shareMode.all)
-HeaderManager: Authorization: Token ***REDACTED***
-JSONPostProcessor: correlatedPizzaId = $.pizza.id</pre></div>
-            <div><div class="code-lbl">Sanitized Aggregated Metrics (JSON &mdash; 0 Tokens / 0 PII)</div><pre>{
-  &quot;count&quot;: 7836,
-  &quot;passed&quot;: 7836,
-  &quot;failed&quot;: 0,
-  &quot;error_pct&quot;: 0.0,
-  &quot;rps&quot;: 131.36,
-  &quot;min&quot;: 12.0,
-  &quot;avg&quot;: 23.8,
-  &quot;med&quot;: 22.0,
-  &quot;p90&quot;: 33.0,
-  &quot;p95&quot;: 34.0,
-  &quot;p99&quot;: 35.0,
-  &quot;max&quot;: 66.0,
-  &quot;codes&quot;: {
-    &quot;200&quot;: 7836
-  }
-}</pre></div>
-          </div>
-        </div>
-      </article>
-      <article class="card test-card passed" data-status="passed" data-tool="jmeter" data-category="negative">
-        <div class="test-summary" onclick="this.parentElement.classList.toggle('open')">
-          <div class="test-left">
-            <span class="tc-id">TC-08</span>
-            <span class="method-pill method-NEG">AUTH-401</span>
-            <span class="api-tag">Apache JMeter (JVM)</span>
-            <span class="test-title">Apache JMeter (100 Threads) — Fail-Closed 401 Negative Security Guard</span>
-          </div>
-          <div class="test-right">
-            <span class="dur-pill num">p95: 18.0 ms</span>
-            <span class="status-pill passed">PASSED</span>
-            <span class="chevron no-print">&#9660;</span>
-          </div>
-        </div>
-        <div class="test-details">
-          <div class="detail-grid">
-            <div class="info-box"><div class="lbl">Load Generator Engine</div><div class="val">Apache JMeter (JVM)</div></div>
-            <div class="info-box"><div class="lbl">Local Target Endpoint</div><div class="val mono">GET http://127.0.0.1:8787/api/tools (No Auth Header)</div></div>
-            <div class="info-box"><div class="lbl">Expected &rarr; Observed SLA</div><div class="val mono" style="color:#34d399;">Strict 401 &amp; p95 &lt; 350ms -&gt; p95 18.0ms (7,814 reqs)</div></div>
-            <div class="info-box"><div class="lbl">Avg / p95 Latency</div><div class="val mono num">14.4 ms / 18.0 ms</div></div>
-          </div>
-          <div class="callout-grid">
-            <div class="callout blue"><div class="callout-title">What This Test Checks</div><div>Validates unauthenticated rejection under 100 concurrent JVM threads using ResponseAssertion assume_success=true for HTTP 401.</div></div>
-            <div class="callout teal"><div class="callout-title">Why It Matters</div><div>Confirms both engines handle expected negative security responses identically with zero false positives.</div></div>
-          </div>
-          <div class="assertions-title">Verified Assertions (4)</div>
-          <ul class="assertions"><li class="ok"><span class="chk">&#10004;</span><span>All JMeter samplers passed: 7,814/7,814 (0 failures, HTTP {&#x27;401&#x27;: 7814})</span></li><li class="ok"><span class="chk">&#10004;</span><span>ResponseAssertion (assume_success=true) verified strict HTTP 401 Unauthorized</span></li><li class="ok"><span class="chk">&#10004;</span><span>JSONPathAssertion verified $.error == &#x27;authentication failed&#x27;</span></li><li class="ok"><span class="chk">&#10004;</span><span>SLA p95 latency 18.0 ms &lt; 350 ms threshold</span></li></ul>
-          <div class="code-grid">
-            <div><div class="code-lbl">JMeter Negative 401 Assertion</div><pre>ResponseAssertion: response_code == 401 (assume_success=true)
-JSONPathAssertion: $.error == &#x27;authentication failed&#x27;</pre></div>
-            <div><div class="code-lbl">Sanitized Aggregated Metrics (JSON &mdash; 0 Tokens / 0 PII)</div><pre>{
-  &quot;count&quot;: 7814,
-  &quot;passed&quot;: 7814,
-  &quot;failed&quot;: 0,
-  &quot;error_pct&quot;: 0.0,
-  &quot;rps&quot;: 131.0,
-  &quot;min&quot;: 2.0,
-  &quot;avg&quot;: 14.4,
-  &quot;med&quot;: 16.0,
-  &quot;p90&quot;: 17.0,
-  &quot;p95&quot;: 18.0,
-  &quot;p99&quot;: 20.0,
-  &quot;max&quot;: 32.0,
-  &quot;codes&quot;: {
-    &quot;401&quot;: 7814
+  &quot;k6_overall&quot;: {
+    &quot;count&quot;: 33768,
+    &quot;min&quot;: 0.9,
+    &quot;avg&quot;: 12.3,
+    &quot;med&quot;: 11.1,
+    &quot;p90&quot;: 20.8,
+    &quot;p95&quot;: 23.2,
+    &quot;p99&quot;: 28.2,
+    &quot;max&quot;: 82.1
+  },
+  &quot;jmeter_overall&quot;: {
+    &quot;count&quot;: 31404,
+    &quot;passed&quot;: 31404,
+    &quot;failed&quot;: 0,
+    &quot;error_pct&quot;: 0.0,
+    &quot;rps&quot;: 526.46,
+    &quot;min&quot;: 2.0,
+    &quot;avg&quot;: 17.4,
+    &quot;med&quot;: 16.0,
+    &quot;p90&quot;: 27.0,
+    &quot;p95&quot;: 32.0,
+    &quot;p99&quot;: 34.0,
+    &quot;max&quot;: 66.0
+  },
+  &quot;k6_endpoint_p95_ms&quot;: {
+    &quot;TC-01&quot;: 15.8,
+    &quot;TC-02&quot;: 18.1,
+    &quot;TC-03&quot;: 27.2,
+    &quot;TC-04&quot;: 13.5
+  },
+  &quot;jmeter_endpoint_p95_ms&quot;: {
+    &quot;TC-05&quot;: 19.0,
+    &quot;TC-06&quot;: 20.0,
+    &quot;TC-07&quot;: 34.0,
+    &quot;TC-08&quot;: 18.0
   }
 }</pre></div>
           </div>

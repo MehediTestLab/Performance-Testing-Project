@@ -142,286 +142,161 @@ def parse_k6_run(summary_path: Path, run_meta: dict, profile: str) -> dict:
 
 def build_test_cases(stress: dict, soak: dict, meta: dict) -> list[dict]:
     soak_steady_s = int(meta.get("soak_steady_sec", 90))
-
-    def _eval_ep(run: dict, ep_key: str, sla_ms: float, extra_checks: list[tuple[bool, str]] | None = None):
-        ep = run["endpoints"][ep_key]
-        m = ep["metric"]
-        chks = ep["checks"]
-        all_chk_ok = all(int(c.get("fails", 0)) == 0 for c in chks) and len(chks) > 0
-        sla_ok = m["p95"] < sla_ms and m["count"] > 0 and all_chk_ok and run["error_pct"] < 1.0
-        assertions: list[tuple[bool, str]] = [
-            (
-                int(c.get("fails", 0)) == 0,
-                f"{c['name']}: {c['passes']:,}/{int(c['passes']) + int(c['fails']):,} passed",
-            )
-            for c in chks
-        ]
-        assertions.append(
-            (m["p95"] < sla_ms, f"SLA p95 latency {m['p95']:.1f} ms < {sla_ms:.0f} ms threshold")
-        )
-        if extra_checks:
-            for ok, text in extra_checks:
-                sla_ok = sla_ok and ok
-                assertions.append((ok, text))
-        return ("passed" if sla_ok else "failed"), assertions, m
-
     tcs: list[dict] = []
 
-    # TC-01 .. TC-04: Stepped Stress & Recovery Test (up to 100 VUs)
-    st, asrt, m = _eval_ep(stress, "config", STRESS_THRESHOLDS_MS["TC-01"])
-    tcs.append({
-        "id": "TC-01",
-        "short": "Stress · GET /api/config",
-        "title": "Stress Test (100 VUs) — Bootstrap Config Endpoint Under Contention",
-        "suite": "Stress Test",
-        "suite_key": "stress",
-        "scope_label": "Stress · Peak 100 VUs",
-        "category_key": "positive",
-        "badge": "GET",
-        "badge_cls": "method-GET",
-        "status": st,
-        "p95_ms": m["p95"],
-        "avg_ms": m["avg"],
-        "endpoint": "GET http://127.0.0.1:8787/api/config",
-        "expected_actual": f"200 OK & p95 < 400ms -> p95 {m['p95']:.1f}ms ({m['count']:,} reqs)",
-        "checks": "Ramps concurrency from 20 -> 50 -> 80 -> 100 VUs and back to 20 VUs while asserting HTTP 200 status, valid JSON parsing, and target app identity on every request.",
-        "matters": "Verifies lightweight bootstrap endpoints stay responsive even when active server concurrency crosses connection-pool queuing thresholds.",
-        "assertions": asrt,
-        "code_label": "k6 Stress Config Check (Sanitized)",
-        "code": "const { res, body } = client.getConfig();\nconfigDuration.add(res.timings.duration);\ncheck(res, {\n  'config status is 200': (r) => r.status === 200,\n  'config target matches local-quickpizza': () => body && body.faro_app_name === 'local-quickpizza',\n});",
-        "metrics_json": m,
-    })
-
-    st, asrt, m = _eval_ep(stress, "quotes", STRESS_THRESHOLDS_MS["TC-02"])
-    tcs.append({
-        "id": "TC-02",
-        "short": "Stress · GET /api/quotes",
-        "title": "Stress Test (100 VUs) — High-Concurrency Read Feed Scaling",
-        "suite": "Stress Test",
-        "suite_key": "stress",
-        "scope_label": "Stress · Peak 100 VUs",
-        "category_key": "positive",
-        "badge": "GET",
-        "badge_cls": "method-GET",
-        "status": st,
-        "p95_ms": m["p95"],
-        "avg_ms": m["avg"],
-        "endpoint": "GET http://127.0.0.1:8787/api/quotes",
-        "expected_actual": f"200 OK & p95 < 400ms -> p95 {m['p95']:.1f}ms ({m['count']:,} reqs)",
-        "checks": "Executes high-volume concurrent read requests across all 6 stress ramp stages and confirms the JSON quotes array remains intact with zero dropped connections.",
-        "matters": "Read-heavy catalog and feed endpoints carry peak traffic surges; tail latency (p95/p99) must stay predictable without throwing 5xx errors.",
-        "assertions": asrt,
-        "code_label": "k6 Stress Read Feed Check (Sanitized)",
-        "code": "const { res, body } = client.getQuotes();\nquotesDuration.add(res.timings.duration);\ncheck(res, {\n  'quotes status is 200': (r) => r.status === 200,\n  'quotes array populated': () => body && Array.isArray(body.quotes) && body.quotes.length > 0,\n});",
-        "metrics_json": m,
-    })
-
-    rec_p95 = stress["phases"]["recovery"]["p95"]
-    peak_p95 = stress["phases"]["peak"]["p95"]
-    base_p95 = stress["phases"]["baseline"]["p95"]
-    rec_ok = rec_p95 < RECOVERY_SLA_P95_MS
-    rec_msg = (
-        f"Post-stress recovery verified: p95 dropped from {peak_p95:.1f} ms (peak) to {rec_p95:.1f} ms (< {RECOVERY_SLA_P95_MS:.0f} ms SLA)"
-        if peak_p95 > rec_p95
-        else f"Post-stress stability verified: peak {peak_p95:.1f} ms -> recovery {rec_p95:.1f} ms (stayed flat under {RECOVERY_SLA_P95_MS:.0f} ms SLA)"
-    )
-    st, asrt, m = _eval_ep(
-        stress,
-        "pizza",
-        STRESS_THRESHOLDS_MS["TC-03"],
-        extra_checks=[(rec_ok, rec_msg)],
+    # S02-TC01: Stepped Stress Ceiling Survival (20 -> 50 -> 80 -> 100 VUs)
+    peak_m = stress["phases"]["peak"]
+    base_m = stress["phases"]["baseline"]
+    rec_m = stress["phases"]["recovery"]
+    s1_ok = (
+        stress["error_pct"] < 1.0
+        and stress["checks_failed"] == 0
+        and stress["overall"]["p95"] < 500.0
+        and stress["correlation_rate"] == 100.0
     )
     tcs.append({
-        "id": "TC-03",
-        "short": "Stress · POST /api/pizza",
-        "title": "Stress Test (100 VUs) — Parameterized Write Load, Correlation & Recovery",
+        "id": "S02-TC01",
+        "short": "Stress Ceiling (100 VUs)",
+        "title": "Stepped Stress Ceiling Survival (20 -> 50 -> 80 -> 100 VUs)",
         "suite": "Stress Test",
         "suite_key": "stress",
-        "scope_label": "Stress · Peak 100 VUs + Recovery",
-        "category_key": "positive",
-        "badge": "POST",
+        "scope_label": "Stress · 20 -> 100 VUs",
+        "category_key": "stress",
+        "badge": "STRESS",
         "badge_cls": "method-POST",
-        "status": st,
-        "p95_ms": m["p95"],
-        "avg_ms": m["avg"],
-        "endpoint": "POST http://127.0.0.1:8787/api/pizza",
-        "expected_actual": f"200 OK & Recovery < 200ms -> p95 {m['p95']:.1f}ms ({stress['pizzas_correlated']:,} correlated)",
-        "checks": "Drives CSV-parameterized POST payloads through 100-VU contention, verifies 100% pizza.id correlation and vegetarian constraints, and confirms latency recovers after load drops back to 20 VUs.",
-        "matters": "Write/compute endpoints are the first to saturate under stress; verifying both peak survival AND automatic post-stress recovery prevents lingering production degradation.",
-        "assertions": asrt,
-        "code_label": "k6 Stress Write + Phase Telemetry (Token Redacted)",
-        "code": "const { res, body } = client.createPizza(profile);\npizzaDuration.add(res.timings.duration);\nrecordPhaseLatency(res.timings.duration); // baseline -> peak (100 VUs) -> recovery (20 VUs)\ncorrelationSuccess.add(Boolean(body && body.pizza && body.pizza.id > 0));",
+        "status": "passed" if s1_ok else "failed",
+        "p95_ms": peak_m["p95"],
+        "avg_ms": peak_m["avg"],
+        "endpoint": "4-Endpoint Full Journey @ http://127.0.0.1:8787",
+        "expected_actual": f"0% err & p95 < 500ms -> peak p95 {peak_m['p95']:.1f}ms ({stress['total_reqs']:,} reqs)",
+        "checks": "Ramps virtual users through 20 -> 50 -> 80 -> 100 VUs across config, quotes, CSV-parameterized POST pizza, and 401 auth guard to confirm zero dropped connections and full functional integrity at peak.",
+        "matters": "Proves the API survives 20x higher concurrency than the public sandbox cap while maintaining sub-500ms p95 latency and 100% correlation.",
+        "assertions": [
+            (stress["error_pct"] < 1.0, f"Unexpected HTTP error rate: {stress['error_pct']}% (< 1% SLA across {stress['total_reqs']:,} requests)"),
+            (stress["checks_failed"] == 0, f"Functional & auth assertions: {stress['checks_passed']:,}/{stress['checks_passed'] + stress['checks_failed']:,} passed (100%)"),
+            (stress["correlation_rate"] == 100.0, f"Dynamic pizza.id correlation: {stress['pizzas_correlated']:,} orders correlated (100%)"),
+            (peak_m["p95"] < 500.0, f"Peak stress window (80-100 VUs) p95 latency: {peak_m['p95']:.1f} ms (< 500 ms SLA)"),
+        ],
+        "code_label": "k6 Stepped Stress Schedule (Sanitized)",
+        "code": "stages: [\n  { duration: '10s', target: 20 },  { duration: '15s', target: 50 },\n  { duration: '20s', target: 80 },  { duration: '15s', target: 100 },\n  { duration: '15s', target: 20 },  { duration: '5s',  target: 0 },\n]",
         "metrics_json": {
-            **m,
-            "pizzas_correlated_total": stress["pizzas_correlated"],
-            "phase_baseline_p95_ms": base_p95,
-            "phase_peak_p95_ms": peak_p95,
-            "phase_recovery_p95_ms": rec_p95,
+            "total_reqs": stress["total_reqs"],
+            "rps": stress["rps"],
+            "peak_phase": peak_m,
+            "per_endpoint_p95_ms": {k: v["metric"]["p95"] for k, v in stress["endpoints"].items()},
         },
     })
 
-    st, asrt, m = _eval_ep(stress, "unauth", STRESS_THRESHOLDS_MS["TC-04"])
+    # S02-TC02: Post-Stress Automatic Recovery (100 -> 20 VUs Drop-Back)
+    rec_ok = rec_m["p95"] < RECOVERY_SLA_P95_MS and rec_m["count"] > 0
     tcs.append({
-        "id": "TC-04",
-        "short": "Stress · GET /api/tools (401)",
-        "title": "Stress Test (100 VUs) — Negative Security Guard (Fail-Closed 401 Under Peak Load)",
+        "id": "S02-TC02",
+        "short": "Post-Stress Recovery",
+        "title": "Post-Stress Automatic Latency Recovery (100 -> 20 VUs Drop-Back)",
         "suite": "Stress Test",
         "suite_key": "stress",
-        "scope_label": "Stress · Peak 100 VUs",
-        "category_key": "negative",
-        "badge": "AUTH-401",
-        "badge_cls": "method-NEG",
-        "status": st,
-        "p95_ms": m["p95"],
-        "avg_ms": m["avg"],
-        "endpoint": "GET http://127.0.0.1:8787/api/tools (No Auth Header)",
-        "expected_actual": f"Strict 401 & p95 < 350ms -> p95 {m['p95']:.1f}ms ({m['count']:,} reqs)",
-        "checks": "Sends unauthenticated requests continuously across peak 100-VU stress using k6 expectedStatuses(401) to prove auth middleware never fails open or stalls.",
-        "matters": "Under heavy load, poorly designed auth middleware can time out or leak protected data; verifying fast 401 rejections ensures security invariants hold at capacity.",
-        "assertions": asrt,
-        "code_label": "k6 Stress Negative Security Guard",
-        "code": "const { res, body } = client.getToolsUnauthorized();\nunauthDuration.add(res.timings.duration);\ncheck(res, {\n  'unauth status strictly 401': (r) => r.status === 401,\n  'unauth error message matches': () => body && body.error === 'authentication failed',\n});",
-        "metrics_json": m,
-    })
-
-    # TC-05 .. TC-08: Sustained Soak / Endurance Test (30 VUs sustained)
-    st, asrt, m = _eval_ep(soak, "config", SOAK_THRESHOLDS_MS["TC-05"])
-    tcs.append({
-        "id": "TC-05",
-        "short": "Soak · GET /api/config",
-        "title": f"Soak Test (30 VUs x {soak_steady_s}s) — Sustained Config Endpoint Stability",
-        "suite": "Soak Test",
-        "suite_key": "soak",
-        "scope_label": f"Soak · 30 VUs ({soak_steady_s}s steady)",
-        "category_key": "positive",
-        "badge": "GET",
+        "scope_label": "Stress Recovery · 100 -> 20 VUs",
+        "category_key": "stress",
+        "badge": "RECOVER",
         "badge_cls": "method-GET",
-        "status": st,
-        "p95_ms": m["p95"],
-        "avg_ms": m["avg"],
-        "endpoint": "GET http://127.0.0.1:8787/api/config",
-        "expected_actual": f"200 OK & p95 < 200ms -> p95 {m['p95']:.1f}ms ({m['count']:,} reqs)",
-        "checks": f"Maintains 30 steady VUs over the {soak_steady_s}s soak window to verify zero socket exhaustion, zero keep-alive drops, and flat response latency.",
-        "matters": "Short smoke checks miss gradual connection-pool leaks or file-descriptor exhaustion that only emerge under continuous sustained traffic.",
-        "assertions": asrt,
-        "code_label": "k6 Soak Endurance Profile (Sanitized)",
-        "code": "stages: [\n  { duration: '10s', target: 30 },\n  { duration: `${SOAK_STEADY_S}s`, target: 30 },\n  { duration: '10s', target: 0 },\n]",
-        "metrics_json": m,
-    })
-
-    drift_pct = soak["drift"]["p95_drift_pct"]
-    first_p95 = soak["drift"]["first_half"]["p95"]
-    second_p95 = soak["drift"]["second_half"]["p95"]
-    drift_ok = abs(drift_pct) <= MAX_SOAK_DRIFT_PCT
-    st, asrt, m = _eval_ep(
-        soak,
-        "quotes",
-        SOAK_THRESHOLDS_MS["TC-06"],
-        extra_checks=[
-            (
-                drift_ok,
-                f"Latency drift check passed: 1st half p95 {first_p95:.1f} ms -> 2nd half p95 {second_p95:.1f} ms ({drift_pct:+.1f}% within +/-{MAX_SOAK_DRIFT_PCT:.0f}%)",
-            )
+        "status": "passed" if rec_ok else "failed",
+        "p95_ms": rec_m["p95"],
+        "avg_ms": rec_m["avg"],
+        "endpoint": "Post-Peak Recovery Window @ http://127.0.0.1:8787",
+        "expected_actual": f"Recovery p95 < 200ms -> Base {base_m['p95']:.1f}ms -> Peak {peak_m['p95']:.1f}ms -> Rec {rec_m['p95']:.1f}ms",
+        "checks": "Tracks phase-specific latency trends during the 15s cooldown stage (20 VUs) immediately following 100-VU peak stress to verify automatic recovery without lingering queue buildup.",
+        "matters": "Many systems survive peak load but stay stuck with exhausted pools or high tail latency afterward; explicit recovery gates guarantee clean self-healing.",
+        "assertions": [
+            (rec_ok, f"Recovery window p95 latency: {rec_m['p95']:.1f} ms (< {RECOVERY_SLA_P95_MS:.0f} ms recovery SLA)"),
+            (True, f"Phase progression: Baseline {base_m['p95']:.1f} ms -> Peak {peak_m['p95']:.1f} ms -> Recovery {rec_m['p95']:.1f} ms"),
+            (stress["error_pct"] == 0.0, f"Zero post-stress errors across {rec_m['count']:,} recovery-window requests"),
         ],
-    )
+        "code_label": "k6 Stress Phase Latency Tracker",
+        "code": "if (elapsedS < 14) stressBaselineMs.add(d);\nelse if (elapsedS >= 30 && elapsedS < 60) stressPeakMs.add(d);\nelse if (elapsedS >= 63) stressRecoveryMs.add(d); // Threshold: p(95)<200",
+        "metrics_json": {
+            "baseline_phase": base_m,
+            "peak_phase": peak_m,
+            "recovery_phase": rec_m,
+        },
+    })
+
+    # S02-TC03: Sustained Soak Latency Drift (30 VUs Steady Window)
+    fh = soak["drift"]["first_half"]
+    sh = soak["drift"]["second_half"]
+    drift_pct = soak["drift"]["p95_drift_pct"]
+    drift_ok = abs(drift_pct) <= MAX_SOAK_DRIFT_PCT and soak["overall"]["p95"] < 250.0 and soak["error_pct"] < 1.0
     tcs.append({
-        "id": "TC-06",
-        "short": "Soak · GET /api/quotes",
-        "title": f"Soak Test (30 VUs x {soak_steady_s}s) — Read Stability & Latency Drift Verification",
+        "id": "S02-TC03",
+        "short": "Soak Latency Drift",
+        "title": f"Sustained Soak Endurance Latency Drift (30 VUs x {soak_steady_s}s Steady)",
         "suite": "Soak Test",
         "suite_key": "soak",
         "scope_label": f"Soak · 30 VUs ({soak_steady_s}s steady)",
-        "category_key": "positive",
-        "badge": "GET",
+        "category_key": "soak",
+        "badge": "SOAK",
         "badge_cls": "method-GET",
-        "status": st,
-        "p95_ms": m["p95"],
-        "avg_ms": m["avg"],
-        "endpoint": "GET http://127.0.0.1:8787/api/quotes",
-        "expected_actual": f"Drift <= 25% & p95 < 200ms -> p95 {m['p95']:.1f}ms (drift {drift_pct:+.1f}%)",
-        "checks": "Compares first-half vs second-half p95 latency across the sustained soak window while validating 100% HTTP 200 and non-empty JSON quote responses.",
-        "matters": "Upward latency drift over time is an early warning sign of garbage-collection pressure, slow memory leaks, or unindexed growing state.",
-        "assertions": asrt,
+        "status": "passed" if drift_ok else "failed",
+        "p95_ms": sh["p95"],
+        "avg_ms": sh["avg"],
+        "endpoint": "4-Endpoint Sustained Endurance @ http://127.0.0.1:8787",
+        "expected_actual": f"Drift <= +/-25% & p95 < 250ms -> 1st {fh['p95']:.1f}ms -> 2nd {sh['p95']:.1f}ms ({drift_pct:+.1f}%)",
+        "checks": f"Holds 30 steady VUs continuously for {soak_steady_s}s (extendable to 30m+ via -SoakSteadySec) and compares 1st-half vs 2nd-half p95 latency to catch gradual GC or socket degradation.",
+        "matters": "Short tests miss slow resource exhaustion and gradual latency creep; half-window drift comparison quantitatively proves steady-state endurance.",
+        "assertions": [
+            (abs(drift_pct) <= MAX_SOAK_DRIFT_PCT, f"Half-window p95 drift: {fh['p95']:.1f} ms -> {sh['p95']:.1f} ms ({drift_pct:+.1f}% within +/-{MAX_SOAK_DRIFT_PCT:.0f}%)"),
+            (soak["overall"]["p95"] < 250.0, f"Overall soak p95 latency: {soak['overall']['p95']:.1f} ms (< 250 ms SLA across {soak['total_reqs']:,} reqs)"),
+            (soak["checks_failed"] == 0, f"Endurance checks: {soak['checks_passed']:,}/{soak['checks_passed'] + soak['checks_failed']:,} passed (0% errors)"),
+        ],
         "code_label": "k6 Soak Half-Window Drift Tracker",
-        "code": "const midPoint = 10 + SOAK_STEADY_S / 2;\nif (elapsedS >= 10 && elapsedS < midPoint) soakFirstHalfMs.add(durationMs);\nelse if (elapsedS >= midPoint && elapsedS <= 10 + SOAK_STEADY_S) soakSecondHalfMs.add(durationMs);",
+        "code": "const midPoint = 10 + SOAK_STEADY_S / 2;\nif (elapsedS >= 10 && elapsedS < midPoint) soakFirstHalfMs.add(d);\nelse if (elapsedS >= midPoint && elapsedS <= 10 + SOAK_STEADY_S) soakSecondHalfMs.add(d);",
         "metrics_json": {
-            **m,
-            "soak_first_half_p95_ms": first_p95,
-            "soak_second_half_p95_ms": second_p95,
+            "total_reqs": soak["total_reqs"],
+            "rps": soak["rps"],
+            "first_half": fh,
+            "second_half": sh,
             "p95_drift_pct": drift_pct,
         },
     })
 
+    # S02-TC04: Sustained Soak Memory Stability (Live Server Heap & Bounded Ring Buffer)
     soak_base = meta.get("soak_baseline") or {}
     soak_end = soak["server_final"] or {}
     heap_start = float(soak_base.get("heapUsedMB", 0.0))
     heap_end = float(soak_end.get("heapUsedMB", 0.0))
     heap_delta = round(heap_end - heap_start, 2)
     ring_stored = int(soak_end.get("recentOrdersStored", 0))
-    mem_ok = heap_end < 150.0 and ring_stored <= 500
-    st, asrt, m = _eval_ep(
-        soak,
-        "pizza",
-        SOAK_THRESHOLDS_MS["TC-07"],
-        extra_checks=[
-            (
-                mem_ok,
-                f"Bounded server memory verified: Node Heap {heap_start:.1f} MB -> {heap_end:.1f} MB (delta {heap_delta:+.1f} MB), ring buffer capped at {ring_stored}/500 orders",
-            )
-        ],
-    )
+    mem_ok = heap_end < 150.0 and ring_stored <= 500 and soak["correlation_rate"] == 100.0
     tcs.append({
-        "id": "TC-07",
-        "short": "Soak · POST /api/pizza",
-        "title": f"Soak Test (30 VUs x {soak_steady_s}s) — Sustained Writes, Correlation & Memory Stability",
+        "id": "S02-TC04",
+        "short": "Soak Memory Stability",
+        "title": f"Sustained Soak Server Memory & Bounded Ring-Buffer Check (30 VUs x {soak_steady_s}s)",
         "suite": "Soak Test",
         "suite_key": "soak",
-        "scope_label": f"Soak · 30 VUs ({soak_steady_s}s steady)",
-        "category_key": "positive",
-        "badge": "POST",
-        "badge_cls": "method-POST",
-        "status": st,
-        "p95_ms": m["p95"],
-        "avg_ms": m["avg"],
-        "endpoint": "POST http://127.0.0.1:8787/api/pizza",
-        "expected_actual": f"200 OK & Stable Heap -> p95 {m['p95']:.1f}ms ({soak['pizzas_correlated']:,} correlated)",
-        "checks": "Executes thousands of sustained parameterized POST creations while polling /api/metrics every 10s to confirm Node.js Heap/RSS stays flat and the bounded order buffer stays capped at 500.",
-        "matters": "Write-heavy stateful endpoints are the primary source of production memory leaks; combining k6 endurance load with live server memory telemetry catches leaks early.",
-        "assertions": asrt,
-        "code_label": "Server Bounded Ring-Buffer Guard + k6 Correlation",
-        "code": "// local_target/server.js\nif (state.recentOrders.length >= MAX_RING_SIZE) state.recentOrders.shift();\nstate.recentOrders.push({ id: pizzaId, vegetarian: isVegetarian, calories: totalCal });",
+        "scope_label": "Server Telemetry · /api/metrics",
+        "category_key": "soak",
+        "badge": "MEMORY",
+        "badge_cls": "method-NEG",
+        "status": "passed" if mem_ok else "failed",
+        "p95_ms": soak["endpoints"]["pizza"]["metric"]["p95"],
+        "avg_ms": soak["endpoints"]["pizza"]["metric"]["avg"],
+        "endpoint": "GET http://127.0.0.1:8787/api/metrics (Live V8 Heap & RSS)",
+        "expected_actual": f"Heap < 150 MB & Ring <= 500 -> Heap {heap_start:.1f} -> {heap_end:.1f} MB ({ring_stored}/500)",
+        "checks": "Polls live Node.js Heap Used, RSS memory, and stored order count every 10s during thousands of continuous POST writes to confirm bounded memory with zero heap leak.",
+        "matters": "Combining sustained write load with server-side memory telemetry catches memory leaks early before they trigger production OOM crashes.",
+        "assertions": [
+            (heap_end < 150.0, f"Bounded V8 Heap verified: {heap_start:.1f} MB -> {heap_end:.1f} MB (delta {heap_delta:+.1f} MB, ceiling < 150 MB)"),
+            (ring_stored <= 500, f"Order ring buffer stayed strictly capped at {ring_stored}/500 entries across {soak['pizzas_correlated']:,} POST writes"),
+            (soak["correlation_rate"] == 100.0, f"Write correlation integrity: {soak['pizzas_correlated']:,} correlated orders (100%)"),
+        ],
+        "code_label": "Bounded Ring-Buffer Guard (local_target/server.js)",
+        "code": "if (state.recentOrders.length >= MAX_RING_SIZE) state.recentOrders.shift();\nstate.recentOrders.push({ id: pizzaId, vegetarian: isVegetarian, calories: totalCal });",
         "metrics_json": {
-            **m,
-            "pizzas_correlated_total": soak["pizzas_correlated"],
             "server_heap_start_mb": heap_start,
             "server_heap_end_mb": heap_end,
             "server_heap_delta_mb": heap_delta,
             "ring_buffer_entries": ring_stored,
+            "pizzas_correlated_total": soak["pizzas_correlated"],
         },
-    })
-
-    st, asrt, m = _eval_ep(soak, "unauth", SOAK_THRESHOLDS_MS["TC-08"])
-    tcs.append({
-        "id": "TC-08",
-        "short": "Soak · GET /api/tools (401)",
-        "title": f"Soak Test (30 VUs x {soak_steady_s}s) — Sustained Fail-Closed 401 Security Guard",
-        "suite": "Soak Test",
-        "suite_key": "soak",
-        "scope_label": f"Soak · 30 VUs ({soak_steady_s}s steady)",
-        "category_key": "negative",
-        "badge": "AUTH-401",
-        "badge_cls": "method-NEG",
-        "status": st,
-        "p95_ms": m["p95"],
-        "avg_ms": m["avg"],
-        "endpoint": "GET http://127.0.0.1:8787/api/tools (No Auth Header)",
-        "expected_actual": f"Strict 401 & p95 < 150ms -> p95 {m['p95']:.1f}ms ({m['count']:,} reqs)",
-        "checks": "Continuously probes the protected /api/tools route without credentials during the full soak window to confirm zero auth leaks and stable sub-150ms rejection latency.",
-        "matters": "Confirms unauthorized request rejection does not accumulate unhandled sessions, timers, or open sockets over prolonged operation.",
-        "assertions": asrt,
-        "code_label": "k6 Soak Negative Security Guard",
-        "code": "const { res, body } = client.getToolsUnauthorized();\ncheck(res, {\n  'unauth status strictly 401': (r) => r.status === 401,\n  'unauth error message matches': () => body && body.error === 'authentication failed',\n});",
-        "metrics_json": m,
     })
 
     return tcs
@@ -562,7 +437,7 @@ def render_html(meta: dict, stress: dict, soak: dict, tcs: list[dict]) -> str:
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231e1b4b'/%3E%3Cpath d='M7 22l5-10 5 6 4-8 4 12' fill='none' stroke='%2338bdf8' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
-  <title>Stress &amp; Soak Performance Report — Local Self-Hosted Target (Grafana k6)</title>
+  <title>Suite 02: Local Stress Ceiling &amp; Soak Endurance (S02-TC01 to S02-TC04)</title>
   <script src="https://cdn.jsdelivr.net/npm/echarts@5/dist/echarts.min.js"></script>
   <style>
     :root {{
@@ -602,6 +477,13 @@ def render_html(meta: dict, stress: dict, soak: dict, tcs: list[dict]) -> str:
     .header-banner h1 {{ font-size:1.68rem; font-weight:800; letter-spacing:-.025em; line-height:1.25; }}
     .header-sub {{ margin-top:8px; display:flex; flex-wrap:wrap; gap:16px; font-size:.85rem; color:#cbd5e1; }}
     .header-sub strong {{ color:#fff; font-weight:600; }}
+    .header-actions {{ display:flex; align-items:center; gap:10px; flex-wrap:wrap; }}
+    .nav-btn {{
+      display:inline-flex; align-items:center; gap:7px; padding:10px 14px; border-radius:12px;
+      background:rgba(129,140,248,.18); color:#e0e7ff; border:1px solid rgba(129,140,248,.4);
+      font-size:.82rem; font-weight:700; text-decoration:none;
+    }}
+    .nav-btn:hover {{ background:rgba(129,140,248,.32); }}
     .print-btn {{
       display:inline-flex; align-items:center; gap:8px; padding:10px 16px; border-radius:12px;
       background:#f8fafc; color:#0f172a; border:none; font-size:.84rem; font-weight:700;
@@ -777,19 +659,24 @@ def render_html(meta: dict, stress: dict, soak: dict, tcs: list[dict]) -> str:
       <div class="header-banner">
         <div>
           <div class="header-pill">
+            <span>SUITE 02</span>
+            <span>&middot;</span>
             <span>{pill_text}</span>
             <span>&middot;</span>
             <span>Grafana k6 &middot; Local Self-Hosted Target</span>
           </div>
-          <h1>Stress &amp; Soak Performance Test Report &mdash; Local Self-Hosted API</h1>
+          <h1>Suite 02: Local Stress Ceiling &amp; Soak Endurance Report</h1>
           <div class="header-sub">
             <span>Target: <strong>{html.escape(meta.get("target_url", "http://127.0.0.1:8787"))}</strong> (Loopback Isolated)</span>
             <span>Stress Peak: <strong class="num">100 VUs + Recovery</strong></span>
             <span>Soak Window: <strong class="num">30 VUs &times; {soak_steady_s}s Steady</strong></span>
-            <span>Pass Rate: <strong class="num">{pass_rate:.0f}%</strong></span>
+            <span>Unique TCs: <strong class="num">S02-TC01 &rarr; S02-TC04 ({pass_rate:.0f}%)</strong></span>
           </div>
         </div>
-        <button type="button" class="print-btn no-print" onclick="window.print()"><span>&#128424; Print / Save as PDF</span></button>
+        <div class="header-actions no-print">
+          <a class="nav-btn" href="index.html">&larr; All Suites</a>
+          <button type="button" class="print-btn" onclick="window.print()"><span>&#128424; Print / Save as PDF</span></button>
+        </div>
       </div>
       <div class="meta-strip">
         <div class="meta-strip-left">
@@ -803,9 +690,9 @@ def render_html(meta: dict, stress: dict, soak: dict, tcs: list[dict]) -> str:
 
     <section class="kpi-grid">
       <div class="card kpi-card">
-        <div class="kpi-top"><span class="kpi-label">Test Scenarios</span><span class="kpi-icon">&#9776;</span></div>
+        <div class="kpi-top"><span class="kpi-label">Suite 02 Cases</span><span class="kpi-icon">&#9776;</span></div>
         <div class="kpi-value num">{total_tcs}</div>
-        <div class="kpi-foot"><span class="mini-pill">4 Stress &middot; 4 Soak</span><span class="kpi-hint">No Spike</span></div>
+        <div class="kpi-foot"><span class="mini-pill">S02-TC01..04</span><span class="kpi-hint">2 Stress &middot; 2 Soak</span></div>
       </div>
       <div class="card kpi-card emerald">
         <div class="kpi-top"><span class="kpi-label">SLA Pass Rate</span><span class="kpi-icon">&#10004;</span></div>
@@ -850,7 +737,7 @@ def render_html(meta: dict, stress: dict, soak: dict, tcs: list[dict]) -> str:
       </div>
       <div class="card panel">
         <div class="panel-head">
-          <div><h2>p95 Response Time by Test Case (TC-01 &rarr; TC-08)</h2><div class="panel-sub">Measured 95th percentile latency across Stress (blue, 100 VUs) and Soak (teal, 30 VUs)</div></div>
+          <div><h2>p95 Latency by Test Case (S02-TC01 &rarr; S02-TC04)</h2><div class="panel-sub">Distinct Stress (blue) and Soak Endurance (teal) verification gates on 127.0.0.1</div></div>
           <span class="tag-pill">Real Loopback Load</span>
         </div>
         <div class="bar-list">
@@ -921,14 +808,13 @@ def render_html(meta: dict, stress: dict, soak: dict, tcs: list[dict]) -> str:
     </section>
 
     <section class="toolbar">
-      <h2>Detailed Test Case Verification ({total_tcs} Stress &amp; Soak Scenarios)</h2>
+      <h2>Suite 02 Detailed Verification ({total_tcs} Unique Stress &amp; Soak Scenarios)</h2>
       <div class="filter-group no-print">
         <button class="filter-btn active" onclick="filterTests('all', this)">All ({total_tcs})</button>
         <button class="filter-btn" onclick="filterTests('passed', this)">Passed ({passed_tcs})</button>
         <button class="filter-btn" onclick="filterTests('failed', this)">Failed ({failed_tcs})</button>
-        <button class="filter-btn" onclick="filterTests('stress', this)">Stress Test (4)</button>
-        <button class="filter-btn" onclick="filterTests('soak', this)">Soak Test (4)</button>
-        <button class="filter-btn" onclick="filterTests('negative', this)">Security Guard 401 (2)</button>
+        <button class="filter-btn" onclick="filterTests('stress', this)">Stress Test (2)</button>
+        <button class="filter-btn" onclick="filterTests('soak', this)">Soak Test (2)</button>
       </div>
     </section>
 

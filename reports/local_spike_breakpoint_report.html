@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231e1b4b'/%3E%3Cpath d='M6 23l5-14 5 9 4-11 6 16' fill='none' stroke='%23f59e0b' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
-  <title>Spike, Open-Model Breakpoint &amp; Fault-Injection Report — Local Self-Hosted Target</title>
+  <title>Suite 03: Spike, Open-Model Breakpoint &amp; Fault-Injection Proof (S03-TC01 to S03-TC05)</title>
   <script src="https://cdn.jsdelivr.net/npm/echarts@5/dist/echarts.min.js"></script>
   <style>
     :root {
@@ -45,6 +45,13 @@
     .header-banner h1 { font-size:1.65rem; font-weight:800; letter-spacing:-.025em; line-height:1.25; }
     .header-sub { margin-top:8px; display:flex; flex-wrap:wrap; gap:16px; font-size:.85rem; color:#cbd5e1; }
     .header-sub strong { color:#fff; font-weight:600; }
+    .header-actions { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+    .nav-btn {
+      display:inline-flex; align-items:center; gap:7px; padding:10px 14px; border-radius:12px;
+      background:rgba(129,140,248,.18); color:#e0e7ff; border:1px solid rgba(129,140,248,.4);
+      font-size:.82rem; font-weight:700; text-decoration:none;
+    }
+    .nav-btn:hover { background:rgba(129,140,248,.32); }
     .print-btn {
       display:inline-flex; align-items:center; gap:8px; padding:10px 16px; border-radius:12px;
       background:#f8fafc; color:#0f172a; border:none; font-size:.84rem; font-weight:700;
@@ -225,23 +232,28 @@
       <div class="header-banner">
         <div>
           <div class="header-pill">
-            <span>&#10004; All 8/8 Spike, Breakpoint &amp; Fault-Gate Checks Passing</span>
+            <span>SUITE 03</span>
+            <span>&middot;</span>
+            <span>&#10004; All 5/5 Spike, Breakpoint &amp; Fault-Gate Checks Passing</span>
             <span>&middot;</span>
             <span>Grafana k6 &middot; Open-Model &amp; Fault Injection</span>
           </div>
-          <h1>Spike, Breakpoint Capacity &amp; Fault-Injection Report</h1>
+          <h1>Suite 03: Spike, Breakpoint Capacity &amp; Fault-Injection Report</h1>
           <div class="header-sub">
             <span>Target: <strong>http://127.0.0.1:8787</strong> (Loopback Isolated)</span>
             <span>Spike: <strong class="num">10 &rarr; 150 VUs (15x)</strong></span>
             <span>Breakpoint: <strong class="num">40 &rarr; 380 RPS (Open-Model)</strong></span>
-            <span>Fault Gate: <strong class="num">Exit 99 Caught</strong></span>
+            <span>Unique TCs: <strong class="num">S03-TC01 &rarr; S03-TC05 (100%)</strong></span>
           </div>
         </div>
-        <button type="button" class="print-btn no-print" onclick="window.print()"><span>&#128424; Print / Save as PDF</span></button>
+        <div class="header-actions no-print">
+          <a class="nav-btn" href="index.html">&larr; All Suites</a>
+          <button type="button" class="print-btn" onclick="window.print()"><span>&#128424; Print / Save as PDF</span></button>
+        </div>
       </div>
       <div class="meta-strip">
         <div class="meta-strip-left">
-          <span><span class="status-dot" style="background:#10b981;"></span><strong>QA Verification:</strong> 8 of 8 Passed</span>
+          <span><span class="status-dot" style="background:#10b981;"></span><strong>QA Verification:</strong> 5 of 5 Passed</span>
           <span><strong>Safety Isolation:</strong> 127.0.0.1 Loopback Only (Zero Public Traffic)</span>
           <span><strong>Privacy Hygiene:</strong> 0 Tokens / 0 PII Embedded</span>
         </div>
@@ -251,14 +263,14 @@
 
     <section class="kpi-grid">
       <div class="card kpi-card">
-        <div class="kpi-top"><span class="kpi-label">Test Scenarios</span><span class="kpi-icon">&#9776;</span></div>
-        <div class="kpi-value num">8</div>
-        <div class="kpi-foot"><span class="mini-pill">4 Spike &middot; 2 BP &middot; 2 Fault</span><span class="kpi-hint">Suite 3</span></div>
+        <div class="kpi-top"><span class="kpi-label">Suite 03 Cases</span><span class="kpi-icon">&#9776;</span></div>
+        <div class="kpi-value num">5</div>
+        <div class="kpi-foot"><span class="mini-pill">S03-TC01..05</span><span class="kpi-hint">1 Spike &middot; 2 BP &middot; 2 Fault</span></div>
       </div>
       <div class="card kpi-card emerald">
         <div class="kpi-top"><span class="kpi-label">QA Gate Rate</span><span class="kpi-icon">&#10004;</span></div>
         <div class="kpi-value num">100%</div>
-        <div class="kpi-foot"><span class="mini-pill">8/8 Verified</span><span class="kpi-hint">0 crashes</span></div>
+        <div class="kpi-foot"><span class="mini-pill">5/5 Verified</span><span class="kpi-hint">0 crashes</span></div>
       </div>
       <div class="card kpi-card indigo">
         <div class="kpi-top"><span class="kpi-label">Total Requests</span><span class="kpi-icon">&#9889;</span></div>
@@ -288,79 +300,55 @@
             <circle cx="98" cy="98" r="72" fill="none" stroke="rgba(244,63,94,.22)" stroke-width="22" />
             <circle cx="98" cy="98" r="72" fill="none" stroke="#10b981" stroke-width="22" stroke-dasharray="452.39 452.39" transform="rotate(-90 98 98)" />
             <text x="98" y="94" text-anchor="middle" fill="#f1f5f9" font-size="28" font-weight="800">100%</text>
-            <text x="98" y="116" text-anchor="middle" fill="#94a3b8" font-size="12" font-weight="700">8/8 PASSED</text>
+            <text x="98" y="116" text-anchor="middle" fill="#94a3b8" font-size="12" font-weight="700">5/5 PASSED</text>
           </svg>
           <div class="legend">
-            <span class="legend-item"><span class="dot" style="background:#10b981;"></span>Passed (8)</span>
+            <span class="legend-item"><span class="dot" style="background:#10b981;"></span>Passed (5)</span>
             <span class="legend-item"><span class="dot" style="background:#f43f5e;"></span>Failed (0)</span>
           </div>
         </div>
       </div>
       <div class="card panel">
         <div class="panel-head">
-          <div><h2>p95 Latency Across Scenarios (TC-01 &rarr; TC-08)</h2><div class="panel-sub">Spike (blue, 150 VUs), Open-Model Breakpoint (teal, 40&ndash;380 RPS) &amp; Fault Injection (amber/violet)</div></div>
+          <div><h2>p95 Latency Across Scenarios (S03-TC01 &rarr; S03-TC05)</h2><div class="panel-sub">Spike (blue, 150 VUs), Open-Model Breakpoint (teal, 40&ndash;380 RPS) &amp; Fault Injection (amber/violet)</div></div>
           <span class="tag-pill">Measured p95</span>
         </div>
         <div class="bar-list">
           <div class="bar-row">
-            <div class="bar-label" title="TC-01: 15x Sudden Spike (10 -&gt; 150 VUs) — Config Bootstrap Surge Survival">
-              <span class="bar-tc">TC-01</span>
-              <span>Spike · GET /api/config</span>
+            <div class="bar-label" title="S03-TC01: Sudden 15x Traffic Spike (10 -&gt; 150 -&gt; 10 VUs) &amp; Post-Spike Recovery">
+              <span class="bar-tc">S03-TC01</span>
+              <span>15x Spike &amp; Shock Recovery</span>
             </div>
             <div class="bar-track"><div class="bar-fill pass-0" style="width:5.0%;"></div></div>
-            <div class="bar-val num">15.8 ms</div>
+            <div class="bar-val num">23.3 ms</div>
           </div>
           <div class="bar-row">
-            <div class="bar-label" title="TC-02: 15x Sudden Spike (10 -&gt; 150 VUs) — Read Feed Burst Absorption">
-              <span class="bar-tc">TC-02</span>
-              <span>Spike · GET /api/quotes</span>
-            </div>
-            <div class="bar-track"><div class="bar-fill pass-0" style="width:5.0%;"></div></div>
-            <div class="bar-val num">17.7 ms</div>
-          </div>
-          <div class="bar-row">
-            <div class="bar-label" title="TC-03: 15x Sudden Spike (10 -&gt; 150 VUs) — Write Correlation &amp; Post-Spike Recovery">
-              <span class="bar-tc">TC-03</span>
-              <span>Spike · POST /api/pizza</span>
-            </div>
-            <div class="bar-track"><div class="bar-fill pass-0" style="width:5.0%;"></div></div>
-            <div class="bar-val num">28.7 ms</div>
-          </div>
-          <div class="bar-row">
-            <div class="bar-label" title="TC-04: 15x Sudden Spike (10 -&gt; 150 VUs) — Fail-Closed 401 Auth Guard Under Shock">
-              <span class="bar-tc">TC-04</span>
-              <span>Spike · GET /api/tools (401)</span>
-            </div>
-            <div class="bar-track"><div class="bar-fill pass-0" style="width:5.0%;"></div></div>
-            <div class="bar-val num">14.1 ms</div>
-          </div>
-          <div class="bar-row">
-            <div class="bar-label" title="TC-05: Open-Model Breakpoint (ramping-arrival-rate) — Sustainable Capacity Tier (40-100 RPS)">
-              <span class="bar-tc">TC-05</span>
-              <span>Breakpoint · Sustainable RPS</span>
+            <div class="bar-label" title="S03-TC02: Open-Model Breakpoint (ramping-arrival-rate) — Sustainable Capacity Tier (40-100 RPS)">
+              <span class="bar-tc">S03-TC02</span>
+              <span>Open-Model Sustainable RPS</span>
             </div>
             <div class="bar-track"><div class="bar-fill pass-1" style="width:10.4%;"></div></div>
             <div class="bar-val num">72.2 ms</div>
           </div>
           <div class="bar-row">
-            <div class="bar-label" title="TC-06: Open-Model Breakpoint (180 -&gt; 380 RPS) — Saturation Knee, Graceful 503 &amp; Cooldown">
-              <span class="bar-tc">TC-06</span>
-              <span>Breakpoint · Saturation Knee</span>
+            <div class="bar-label" title="S03-TC03: Open-Model Breakpoint (180 -&gt; 380 RPS) — Saturation Knee, Graceful 503 &amp; Cooldown">
+              <span class="bar-tc">S03-TC03</span>
+              <span>Breakpoint Knee &amp; 503 Shed</span>
             </div>
             <div class="bar-track"><div class="bar-fill pass-1" style="width:100.0%;"></div></div>
             <div class="bar-val num">696.2 ms</div>
           </div>
           <div class="bar-row">
-            <div class="bar-label" title="TC-07: Fault Injection Proof — Injected DB Latency Regression Caught by k6 SLA Gate (Exit 99)">
-              <span class="bar-tc">TC-07</span>
+            <div class="bar-label" title="S03-TC04: Fault Injection Proof — Injected DB Latency Regression Caught by k6 SLA Gate (Exit 99)">
+              <span class="bar-tc">S03-TC04</span>
               <span>Fault Proof · DB Slowdown</span>
             </div>
             <div class="bar-track"><div class="bar-fill pass-2" style="width:49.6%;"></div></div>
             <div class="bar-val num">345.3 ms</div>
           </div>
           <div class="bar-row">
-            <div class="bar-label" title="TC-08: Fault Injection Proof — Injected Unbounded Heap Leak Caught by Server Telemetry">
-              <span class="bar-tc">TC-08</span>
+            <div class="bar-label" title="S03-TC05: Fault Injection Proof — Injected Unbounded Heap Leak Caught by Server Telemetry">
+              <span class="bar-tc">S03-TC05</span>
               <span>Fault Proof · Memory Leak</span>
             </div>
             <div class="bar-track"><div class="bar-fill pass-2" style="width:47.5%;"></div></div>
@@ -444,29 +432,28 @@
     </section>
 
     <section class="toolbar">
-      <h2>Detailed Test Case Verification (8 Spike, Breakpoint &amp; Fault-Gate Scenarios)</h2>
+      <h2>Suite 03 Detailed Verification (5 Unique Spike, Breakpoint &amp; Fault Scenarios)</h2>
       <div class="filter-group no-print">
-        <button class="filter-btn active" onclick="filterTests('all', this)">All (8)</button>
-        <button class="filter-btn" onclick="filterTests('passed', this)">Passed (8)</button>
+        <button class="filter-btn active" onclick="filterTests('all', this)">All (5)</button>
+        <button class="filter-btn" onclick="filterTests('passed', this)">Passed (5)</button>
         <button class="filter-btn" onclick="filterTests('failed', this)">Failed (0)</button>
-        <button class="filter-btn" onclick="filterTests('spike', this)">Spike Test (4)</button>
+        <button class="filter-btn" onclick="filterTests('spike', this)">Spike (1)</button>
         <button class="filter-btn" onclick="filterTests('breakpoint', this)">Breakpoint (2)</button>
         <button class="filter-btn" onclick="filterTests('defect', this)">Fault Proof (2)</button>
-        <button class="filter-btn" onclick="filterTests('negative', this)">Security 401 (1)</button>
       </div>
     </section>
 
     <section class="test-list">
-      <article class="card test-card passed open" data-status="passed" data-suite="spike" data-category="positive">
+      <article class="card test-card passed open" data-status="passed" data-suite="spike" data-category="spike">
         <div class="test-summary" onclick="this.parentElement.classList.toggle('open')">
           <div class="test-left">
-            <span class="tc-id">TC-01</span>
-            <span class="method-pill method-GET">GET</span>
+            <span class="tc-id">S03-TC01</span>
+            <span class="method-pill method-GET">SPIKE-15X</span>
             <span class="api-tag">Spike Test</span>
-            <span class="test-title">15x Sudden Spike (10 -&gt; 150 VUs) — Config Bootstrap Surge Survival</span>
+            <span class="test-title">Sudden 15x Traffic Spike (10 -&gt; 150 -&gt; 10 VUs) &amp; Post-Spike Recovery</span>
           </div>
           <div class="test-right">
-            <span class="dur-pill num">p95: 15.8 ms</span>
+            <span class="dur-pill num">p95: 23.3 ms</span>
             <span class="status-pill passed">PASSED</span>
             <span class="chevron no-print">&#9660;</span>
           </div>
@@ -474,18 +461,18 @@
         <div class="test-details">
           <div class="detail-grid">
             <div class="info-box"><div class="lbl">Test Profile &amp; Model</div><div class="val">Spike · 10 -&gt; 150 -&gt; 10 VUs</div></div>
-            <div class="info-box"><div class="lbl">Local Target Endpoint</div><div class="val mono">GET http://127.0.0.1:8787/api/config</div></div>
-            <div class="info-box"><div class="lbl">Expected &rarr; Observed Gate</div><div class="val mono" style="color:#34d399;">200 OK &amp; p95 &lt; 400ms -&gt; p95 15.8ms (6,225 reqs)</div></div>
-            <div class="info-box"><div class="lbl">Avg / p95 Latency</div><div class="val mono num">9.6 ms / 15.8 ms</div></div>
+            <div class="info-box"><div class="lbl">Local Target Endpoint</div><div class="val mono">4-Endpoint Full Journey @ http://127.0.0.1:8787 (mode=normal)</div></div>
+            <div class="info-box"><div class="lbl">Expected &rarr; Observed Gate</div><div class="val mono" style="color:#34d399;">0% err &amp; Recovery &lt; 150ms -&gt; Burst 22.2ms -&gt; Rec 30.4ms (24,900 reqs)</div></div>
+            <div class="info-box"><div class="lbl">Avg / p95 Latency</div><div class="val mono num">12.0 ms / 23.3 ms</div></div>
           </div>
           <div class="callout-grid">
-            <div class="callout blue"><div class="callout-title">What This Test Checks</div><div>Hits GET /api/config across an abrupt 5-second vertical ramp from 10 to 150 VUs, asserting zero socket resets and valid JSON schema on every response.</div></div>
-            <div class="callout teal"><div class="callout-title">Why It Matters</div><div>Flash sales, push notifications, and viral traffic surges hit bootstrap endpoints first; confirming zero dropped connections prevents immediate app-launch outages.</div></div>
+            <div class="callout blue"><div class="callout-title">What This Test Checks</div><div>Executes an abrupt 5-second vertical surge from 10 to 150 VUs across all 4 endpoints (reads, CSV POST correlation, fail-closed 401 guard) and verifies latency returns to baseline once VUs drop back to 10.</div></div>
+            <div class="callout teal"><div class="callout-title">Why It Matters</div><div>Flash sales, alerts, and viral spikes test burst absorption AND self-healing; confirming zero errors and immediate post-spike recovery prevents lingering degradation.</div></div>
           </div>
           <div class="assertions-title">Verified Assertions (4)</div>
-          <ul class="assertions"><li class="ok"><span class="chk">&#10004;</span><span>config status is 200: 6,225/6,225 passed</span></li><li class="ok"><span class="chk">&#10004;</span><span>config valid JSON payload: 6,225/6,225 passed</span></li><li class="ok"><span class="chk">&#10004;</span><span>config target matches local-quickpizza: 6,225/6,225 passed</span></li><li class="ok"><span class="chk">&#10004;</span><span>Spike SLA p95 15.8 ms &lt; 400 ms threshold</span></li></ul>
+          <ul class="assertions"><li class="ok"><span class="chk">&#10004;</span><span>Zero dropped connections across 24,900 requests (410.9 req/s, 0.0% errors)</span></li><li class="ok"><span class="chk">&#10004;</span><span>All functional &amp; 401 security checks passed: 68,475/68,475 (100%)</span></li><li class="ok"><span class="chk">&#10004;</span><span>Dynamic pizza.id correlation intact under 15x shock: 6,225 orders (100%)</span></li><li class="ok"><span class="chk">&#10004;</span><span>Post-spike recovery verified: Baseline 30.7 ms -&gt; Burst 22.2 ms -&gt; Recovery 30.4 ms (&lt; 150 ms SLA)</span></li></ul>
           <div class="code-grid">
-            <div><div class="code-lbl">k6 15x Spike Schedule (Sanitized)</div><pre>stages: [
+            <div><div class="code-lbl">k6 15x Vertical Spike Schedule (Sanitized)</div><pre>stages: [
   { duration: &#x27;10s&#x27;, target: 10 },  // Baseline
   { duration: &#x27;5s&#x27;,  target: 150 }, // Sudden 15x spike
   { duration: &#x27;20s&#x27;, target: 150 }, // Burst hold
@@ -493,162 +480,25 @@
   { duration: &#x27;15s&#x27;, target: 10 },  // Recovery check
 ]</pre></div>
             <div><div class="code-lbl">Sanitized Aggregated Metrics (JSON &mdash; 0 Tokens / 0 PII)</div><pre>{
-  &quot;count&quot;: 6225,
-  &quot;min&quot;: 3.0,
-  &quot;avg&quot;: 9.6,
-  &quot;med&quot;: 8.9,
-  &quot;p90&quot;: 14.1,
-  &quot;p95&quot;: 15.8,
-  &quot;p99&quot;: 22.6,
-  &quot;max&quot;: 103.8
-}</pre></div>
-          </div>
-        </div>
-      </article>
-      <article class="card test-card passed open" data-status="passed" data-suite="spike" data-category="positive">
-        <div class="test-summary" onclick="this.parentElement.classList.toggle('open')">
-          <div class="test-left">
-            <span class="tc-id">TC-02</span>
-            <span class="method-pill method-GET">GET</span>
-            <span class="api-tag">Spike Test</span>
-            <span class="test-title">15x Sudden Spike (10 -&gt; 150 VUs) — Read Feed Burst Absorption</span>
-          </div>
-          <div class="test-right">
-            <span class="dur-pill num">p95: 17.7 ms</span>
-            <span class="status-pill passed">PASSED</span>
-            <span class="chevron no-print">&#9660;</span>
-          </div>
-        </div>
-        <div class="test-details">
-          <div class="detail-grid">
-            <div class="info-box"><div class="lbl">Test Profile &amp; Model</div><div class="val">Spike · 10 -&gt; 150 -&gt; 10 VUs</div></div>
-            <div class="info-box"><div class="lbl">Local Target Endpoint</div><div class="val mono">GET http://127.0.0.1:8787/api/quotes</div></div>
-            <div class="info-box"><div class="lbl">Expected &rarr; Observed Gate</div><div class="val mono" style="color:#34d399;">200 OK &amp; p95 &lt; 400ms -&gt; p95 17.7ms (6,225 reqs)</div></div>
-            <div class="info-box"><div class="lbl">Avg / p95 Latency</div><div class="val mono num">11.9 ms / 17.7 ms</div></div>
-          </div>
-          <div class="callout-grid">
-            <div class="callout blue"><div class="callout-title">What This Test Checks</div><div>Validates concurrent read throughput and JSON array integrity during a sudden 150-VU surge with 0% HTTP errors.</div></div>
-            <div class="callout teal"><div class="callout-title">Why It Matters</div><div>Verifies read-heavy endpoints absorb instantaneous queue bursts cleanly without cascading timeout retries.</div></div>
-          </div>
-          <div class="assertions-title">Verified Assertions (3)</div>
-          <ul class="assertions"><li class="ok"><span class="chk">&#10004;</span><span>quotes status is 200: 6,225/6,225 passed</span></li><li class="ok"><span class="chk">&#10004;</span><span>quotes array populated: 6,225/6,225 passed</span></li><li class="ok"><span class="chk">&#10004;</span><span>Spike SLA p95 17.7 ms &lt; 400 ms threshold</span></li></ul>
-          <div class="code-grid">
-            <div><div class="code-lbl">k6 Spike Read Assertion</div><pre>const { res, body } = client.getQuotes();
-quotesDuration.add(res.timings.duration);
-recordSpikePhase(res.timings.duration);
-check(res, { &#x27;quotes status is 200&#x27;: (r) =&gt; r.status === 200 });</pre></div>
-            <div><div class="code-lbl">Sanitized Aggregated Metrics (JSON &mdash; 0 Tokens / 0 PII)</div><pre>{
-  &quot;count&quot;: 6225,
-  &quot;min&quot;: 4.7,
-  &quot;avg&quot;: 11.9,
-  &quot;med&quot;: 11.4,
-  &quot;p90&quot;: 16.0,
-  &quot;p95&quot;: 17.7,
-  &quot;p99&quot;: 25.2,
-  &quot;max&quot;: 92.9
-}</pre></div>
-          </div>
-        </div>
-      </article>
-      <article class="card test-card passed" data-status="passed" data-suite="spike" data-category="positive">
-        <div class="test-summary" onclick="this.parentElement.classList.toggle('open')">
-          <div class="test-left">
-            <span class="tc-id">TC-03</span>
-            <span class="method-pill method-POST">POST</span>
-            <span class="api-tag">Spike Test</span>
-            <span class="test-title">15x Sudden Spike (10 -&gt; 150 VUs) — Write Correlation &amp; Post-Spike Recovery</span>
-          </div>
-          <div class="test-right">
-            <span class="dur-pill num">p95: 28.7 ms</span>
-            <span class="status-pill passed">PASSED</span>
-            <span class="chevron no-print">&#9660;</span>
-          </div>
-        </div>
-        <div class="test-details">
-          <div class="detail-grid">
-            <div class="info-box"><div class="lbl">Test Profile &amp; Model</div><div class="val">Spike · 150 VUs + Recovery</div></div>
-            <div class="info-box"><div class="lbl">Local Target Endpoint</div><div class="val mono">POST http://127.0.0.1:8787/api/pizza</div></div>
-            <div class="info-box"><div class="lbl">Expected &rarr; Observed Gate</div><div class="val mono" style="color:#34d399;">Recovery &lt; 150ms -&gt; burst 22.2ms -&gt; rec 30.4ms</div></div>
-            <div class="info-box"><div class="lbl">Avg / p95 Latency</div><div class="val mono num">19.8 ms / 28.7 ms</div></div>
-          </div>
-          <div class="callout-grid">
-            <div class="callout blue"><div class="callout-title">What This Test Checks</div><div>Executes parameterized POST creations through the 15x shockwave, verifies 100% pizza.id correlation, and proves latency returns to baseline once VUs drop back to 10.</div></div>
-            <div class="callout teal"><div class="callout-title">Why It Matters</div><div>Many systems survive the spike itself but get stuck in degraded thread/queue state afterward; explicit post-spike recovery checks prevent silent tail-latency regressions.</div></div>
-          </div>
-          <div class="assertions-title">Verified Assertions (6)</div>
-          <ul class="assertions"><li class="ok"><span class="chk">&#10004;</span><span>pizza status is 200: 6,225/6,225 passed</span></li><li class="ok"><span class="chk">&#10004;</span><span>pizza correlated id &gt; 0: 6,225/6,225 passed</span></li><li class="ok"><span class="chk">&#10004;</span><span>pizza ingredients populated: 6,225/6,225 passed</span></li><li class="ok"><span class="chk">&#10004;</span><span>pizza vegetarian constraint honored: 6,225/6,225 passed</span></li><li class="ok"><span class="chk">&#10004;</span><span>Spike SLA p95 28.7 ms &lt; 500 ms threshold</span></li><li class="ok"><span class="chk">&#10004;</span><span>Post-spike recovery verified: baseline 30.7 ms -&gt; 150-VU burst 22.2 ms -&gt; recovery 30.4 ms (&lt; 150 ms SLA)</span></li></ul>
-          <div class="code-grid">
-            <div><div class="code-lbl">k6 Spike Write + Phase Telemetry</div><pre>const { res, body } = client.createPizza(profile);
-pizzaDuration.add(res.timings.duration);
-recordSpikePhase(res.timings.duration); // baseline -&gt; 150-VU burst -&gt; 10-VU recovery
-correlationSuccess.add(Boolean(body &amp;&amp; body.pizza &amp;&amp; body.pizza.id &gt; 0));</pre></div>
-            <div><div class="code-lbl">Sanitized Aggregated Metrics (JSON &mdash; 0 Tokens / 0 PII)</div><pre>{
-  &quot;count&quot;: 6225,
-  &quot;min&quot;: 11.2,
-  &quot;avg&quot;: 19.8,
-  &quot;med&quot;: 19.2,
-  &quot;p90&quot;: 25.1,
-  &quot;p95&quot;: 28.7,
-  &quot;p99&quot;: 33.7,
-  &quot;max&quot;: 108.2,
-  &quot;pizzas_correlated_total&quot;: 6225,
+  &quot;total_reqs&quot;: 24900,
+  &quot;rps&quot;: 410.89,
   &quot;phase_baseline_p95_ms&quot;: 30.7,
   &quot;phase_burst_p95_ms&quot;: 22.2,
-  &quot;phase_recovery_p95_ms&quot;: 30.4
+  &quot;phase_recovery_p95_ms&quot;: 30.4,
+  &quot;per_endpoint_p95_ms&quot;: {
+    &quot;config&quot;: 15.8,
+    &quot;quotes&quot;: 17.7,
+    &quot;pizza&quot;: 28.7,
+    &quot;unauth&quot;: 14.1
+  }
 }</pre></div>
           </div>
         </div>
       </article>
-      <article class="card test-card passed" data-status="passed" data-suite="spike" data-category="negative">
+      <article class="card test-card passed open" data-status="passed" data-suite="breakpoint" data-category="breakpoint">
         <div class="test-summary" onclick="this.parentElement.classList.toggle('open')">
           <div class="test-left">
-            <span class="tc-id">TC-04</span>
-            <span class="method-pill method-NEG">AUTH-401</span>
-            <span class="api-tag">Spike Test</span>
-            <span class="test-title">15x Sudden Spike (10 -&gt; 150 VUs) — Fail-Closed 401 Auth Guard Under Shock</span>
-          </div>
-          <div class="test-right">
-            <span class="dur-pill num">p95: 14.1 ms</span>
-            <span class="status-pill passed">PASSED</span>
-            <span class="chevron no-print">&#9660;</span>
-          </div>
-        </div>
-        <div class="test-details">
-          <div class="detail-grid">
-            <div class="info-box"><div class="lbl">Test Profile &amp; Model</div><div class="val">Spike · 10 -&gt; 150 -&gt; 10 VUs</div></div>
-            <div class="info-box"><div class="lbl">Local Target Endpoint</div><div class="val mono">GET http://127.0.0.1:8787/api/tools (No Auth Header)</div></div>
-            <div class="info-box"><div class="lbl">Expected &rarr; Observed Gate</div><div class="val mono" style="color:#34d399;">Strict 401 &amp; p95 &lt; 350ms -&gt; p95 14.1ms (6,225 reqs)</div></div>
-            <div class="info-box"><div class="lbl">Avg / p95 Latency</div><div class="val mono num">6.7 ms / 14.1 ms</div></div>
-          </div>
-          <div class="callout-grid">
-            <div class="callout blue"><div class="callout-title">What This Test Checks</div><div>Probes protected /api/tools without credentials across the 15x traffic burst using k6 expectedStatuses(401) to prove auth rejects fast and never fails open.</div></div>
-            <div class="callout teal"><div class="callout-title">Why It Matters</div><div>During credential-stuffing or traffic spikes, authentication gates must stay fast and deterministic without starving healthy authenticated traffic.</div></div>
-          </div>
-          <div class="assertions-title">Verified Assertions (3)</div>
-          <ul class="assertions"><li class="ok"><span class="chk">&#10004;</span><span>unauth status strictly 401: 6,225/6,225 passed</span></li><li class="ok"><span class="chk">&#10004;</span><span>unauth error message matches: 6,225/6,225 passed</span></li><li class="ok"><span class="chk">&#10004;</span><span>Spike SLA p95 14.1 ms &lt; 350 ms threshold</span></li></ul>
-          <div class="code-grid">
-            <div><div class="code-lbl">k6 Spike Auth Guard</div><pre>const { res, body } = client.getToolsUnauthorized();
-check(res, {
-  &#x27;unauth status strictly 401&#x27;: (r) =&gt; r.status === 401,
-  &#x27;unauth error message matches&#x27;: () =&gt; body &amp;&amp; body.error === &#x27;authentication failed&#x27;,
-});</pre></div>
-            <div><div class="code-lbl">Sanitized Aggregated Metrics (JSON &mdash; 0 Tokens / 0 PII)</div><pre>{
-  &quot;count&quot;: 6225,
-  &quot;min&quot;: 0.0,
-  &quot;avg&quot;: 6.7,
-  &quot;med&quot;: 5.8,
-  &quot;p90&quot;: 11.0,
-  &quot;p95&quot;: 14.1,
-  &quot;p99&quot;: 18.6,
-  &quot;max&quot;: 64.7
-}</pre></div>
-          </div>
-        </div>
-      </article>
-      <article class="card test-card passed" data-status="passed" data-suite="breakpoint" data-category="positive">
-        <div class="test-summary" onclick="this.parentElement.classList.toggle('open')">
-          <div class="test-left">
-            <span class="tc-id">TC-05</span>
+            <span class="tc-id">S03-TC02</span>
             <span class="method-pill method-OPEN">RPS-OPEN</span>
             <span class="api-tag">Breakpoint (Open-Model)</span>
             <span class="test-title">Open-Model Breakpoint (ramping-arrival-rate) — Sustainable Capacity Tier (40-100 RPS)</span>
@@ -711,10 +561,10 @@ check(res, {
           </div>
         </div>
       </article>
-      <article class="card test-card passed" data-status="passed" data-suite="breakpoint" data-category="positive">
+      <article class="card test-card passed" data-status="passed" data-suite="breakpoint" data-category="breakpoint">
         <div class="test-summary" onclick="this.parentElement.classList.toggle('open')">
           <div class="test-left">
-            <span class="tc-id">TC-06</span>
+            <span class="tc-id">S03-TC03</span>
             <span class="method-pill method-OPEN">CAPACITY</span>
             <span class="api-tag">Breakpoint (Open-Model)</span>
             <span class="test-title">Open-Model Breakpoint (180 -&gt; 380 RPS) — Saturation Knee, Graceful 503 &amp; Cooldown</span>
@@ -793,7 +643,7 @@ if (serverMode === &#x27;capacity&#x27; &amp;&amp; activeRequests &gt; CAPACITY_
       <article class="card test-card passed" data-status="passed" data-suite="defect" data-category="defect">
         <div class="test-summary" onclick="this.parentElement.classList.toggle('open')">
           <div class="test-left">
-            <span class="tc-id">TC-07</span>
+            <span class="tc-id">S03-TC04</span>
             <span class="method-pill method-FAULT">GATE-99</span>
             <span class="api-tag">Fault Injection Proof</span>
             <span class="test-title">Fault Injection Proof — Injected DB Latency Regression Caught by k6 SLA Gate (Exit 99)</span>
@@ -835,7 +685,7 @@ if (serverMode === &#x27;capacity&#x27; &amp;&amp; activeRequests &gt; CAPACITY_
       <article class="card test-card passed" data-status="passed" data-suite="defect" data-category="defect">
         <div class="test-summary" onclick="this.parentElement.classList.toggle('open')">
           <div class="test-left">
-            <span class="tc-id">TC-08</span>
+            <span class="tc-id">S03-TC05</span>
             <span class="method-pill method-FAULT">MEM-LEAK</span>
             <span class="api-tag">Fault Injection Proof</span>
             <span class="test-title">Fault Injection Proof — Injected Unbounded Heap Leak Caught by Server Telemetry</span>

@@ -9,11 +9,15 @@ To avoid overloading a shared public learning environment, both tools run at **7
 - **Polite Think Time:** `2.5s` between every request
 - **SLA Thresholds:** `p95 < 2000 ms`, `Unexpected Error Rate < 1%`, `100% Functional & Correlation Assertions`
 
-## Test Matrix (`TC-01` – `TC-08`)
-| Tool | Test Cases | Coverage |
-| :--- | :--- | :--- |
-| **Grafana k6** (`k6/quickpizza_benchmark.js`) | `TC-01` – `TC-04` | `GET /api/config`, `GET /api/quotes`, CSV-parameterized `POST /api/pizza` + JSON correlation (`pizza.id`), negative auth guard `GET /api/tools` (`HTTP 401`) |
-| **Apache JMeter** (`jmeter/quickpizza_benchmark.jmx`) | `TC-05` – `TC-08` | Identical 4-step API journey via `CSV Data Set Config`, `JSONPostProcessor`, `JSONPathAssertion`, and `ResponseAssertion` (`assume_success=true` for expected `401`) |
+## Suite-Scoped Test Matrix (4 Suites · 15 Unique Test Cases, Zero Duplication)
+| Suite | Unique TC IDs | Scope & Focus | Report |
+| :--- | :--- | :--- | :--- |
+| **Suite 01 — Public Sandbox Parity** | `S01-TC01` – `S01-TC03` | Public Read baseline, CSV-parameterized `POST /api/pizza` + `pizza.id` correlation, negative `401` guard (k6 + JMeter, Max 5 VUs) | `reports/performance_benchmark_report.html` |
+| **Suite 02 — Local Stress & Soak** | `S02-TC01` – `S02-TC04` | Stepped Stress ceiling (`100 VUs`), post-stress recovery, sustained Soak latency drift (`30 VUs`), live V8 Heap & bounded ring-buffer check | `reports/local_stress_soak_report.html` |
+| **Suite 03 — Spike, Breakpoint & Fault Proof** | `S03-TC01` – `S03-TC05` | 15x vertical Spike (`150 VUs`), Open-Model sustainable RPS (`40–100`), Breakpoint knee + graceful `503` cooldown (`380 RPS`), Fault-Injection CI Gate (`exit 99`) & live Heap leak proof | `reports/local_spike_breakpoint_report.html` |
+| **Suite 04 — 100-VU Engine Benchmark** | `S04-TC01` – `S04-TC03` | k6 (Go) vs JMeter (JVM) OS RAM footprint (`3.2x` lighter), CPU & startup overhead trade-off, 100-VU throughput & tail latency parity | `reports/local_100vu_head_to_head_report.html` |
+
+Open **`reports/index.html`** for the Master Portfolio Hub linking all 4 suites and all 15 unique test cases (`S01-TC01` – `S04-TC03`).
 
 ## Project Structure
 ```text
@@ -37,19 +41,21 @@ Performance Test/
 ├── local_target/
 │   └── server.js                         # Zero-dependency Node.js target (normal, capacity & defect modes)
 ├── reports/
-│   ├── performance_benchmark_report.html # Public k6 vs JMeter Executive Dark HTML dashboard
-│   ├── local_stress_soak_report.html     # Local Stress & Soak Executive Dark HTML dashboard
-│   ├── local_spike_breakpoint_report.html # Local Spike, Breakpoint & Fault-Injection dashboard
-│   └── local_100vu_head_to_head_report.html # Local 100-VU k6 vs JMeter Resource Benchmark dashboard
+│   ├── index.html                           # Master Portfolio Hub linking Suites 01-04 (15 unique TCs)
+│   ├── performance_benchmark_report.html    # Suite 01: Public k6 vs JMeter (S01-TC01..03)
+│   ├── local_stress_soak_report.html        # Suite 02: Local Stress & Soak (S02-TC01..04)
+│   ├── local_spike_breakpoint_report.html   # Suite 03: Spike, Breakpoint & Fault Proof (S03-TC01..05)
+│   └── local_100vu_head_to_head_report.html # Suite 04: 100-VU k6 vs JMeter (S04-TC01..03)
 ├── scripts/
-│   ├── run_benchmarks.ps1                # Runs public k6 + JMeter sequentially & captures peak OS RAM
-│   ├── generate_perf_report.py           # Parses public k6 JSON + JMeter JTL into sanitized HTML report
-│   ├── run_local_stress_soak.ps1         # Launches local target, runs Stress + Soak & captures server RAM
-│   ├── generate_stress_soak_report.py    # Generates Stress & Soak Executive Dark HTML report
-│   ├── run_local_spike_breakpoint.ps1    # Runs Spike, Open-Model Breakpoint & Fault-Injection Gate Proof
-│   ├── generate_spike_breakpoint_report.py # Generates Spike, Breakpoint & Fault-Injection HTML report
-│   ├── run_local_head_to_head.ps1        # Runs identical 100-VU k6 vs JMeter with 2s RAM/CPU telemetry
-│   └── generate_head_to_head_report.py   # Generates 100-VU Head-to-Head Resource Comparison HTML report
+│   ├── run_benchmarks.ps1                   # Runs public k6 + JMeter sequentially & captures peak OS RAM
+│   ├── generate_perf_report.py              # Generates Suite 01 Executive Dark HTML report
+│   ├── run_local_stress_soak.ps1            # Launches local target, runs Stress + Soak & captures server RAM
+│   ├── generate_stress_soak_report.py       # Generates Suite 02 Executive Dark HTML report
+│   ├── run_local_spike_breakpoint.ps1       # Runs Spike, Open-Model Breakpoint & Fault-Injection Gate Proof
+│   ├── generate_spike_breakpoint_report.py  # Generates Suite 03 Executive Dark HTML report
+│   ├── run_local_head_to_head.ps1           # Runs identical 100-VU k6 vs JMeter with 2s RAM/CPU telemetry
+│   ├── generate_head_to_head_report.py      # Generates Suite 04 Executive Dark HTML report
+│   └── generate_portfolio_index.py          # Generates Master Portfolio Hub (reports/index.html)
 └── .gitignore                          # Excludes raw run outputs (results/, *.jtl, *.json, *.log)
 ```
 
@@ -99,6 +105,9 @@ powershell -ExecutionPolicy Bypass -File .\scripts\run_local_head_to_head.ps1
 
 # 2. Generate the 100-VU Head-to-Head Resource Comparison HTML dashboard
 python .\scripts\generate_head_to_head_report.py
+
+# --- Master Portfolio Hub (reports/index.html) ---
+python .\scripts\generate_portfolio_index.py
 ```
 
 ## Privacy & Security Hygiene

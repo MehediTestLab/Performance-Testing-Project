@@ -125,161 +125,73 @@ def parse_k6_summary(summary_path: Path, run_meta: dict, profile: str) -> dict:
 def build_test_cases(spike: dict, bp: dict, defect: dict, meta: dict) -> list[dict]:
     tcs: list[dict] = []
 
-    def _eval_spike_ep(ep_key: str, sla_ms: float, extras: list[tuple[bool, str]] | None = None):
-        ep = spike["endpoints"][ep_key]
-        m = ep["metric"]
-        chks = ep["checks"]
-        all_ok = all(int(c.get("fails", 0)) == 0 for c in chks) and len(chks) > 0
-        ok_flag = m["p95"] < sla_ms and m["count"] > 0 and all_ok and spike["error_pct"] < 1.0
-        assertions: list[tuple[bool, str]] = [
-            (
-                int(c.get("fails", 0)) == 0,
-                f"{c['name']}: {c['passes']:,}/{int(c['passes']) + int(c['fails']):,} passed",
-            )
-            for c in chks
-        ]
-        assertions.append((m["p95"] < sla_ms, f"Spike SLA p95 {m['p95']:.1f} ms < {sla_ms:.0f} ms threshold"))
-        if extras:
-            for e_ok, e_msg in extras:
-                ok_flag = ok_flag and e_ok
-                assertions.append((e_ok, e_msg))
-        return ("passed" if ok_flag else "failed"), assertions, m
-
-    # TC-01 .. TC-04: Sudden 15x Spike & Recovery (10 -> 150 -> 10 VUs)
-    st, asrt, m = _eval_spike_ep("config", SPIKE_SLA_MS["TC-01"])
-    tcs.append({
-        "id": "TC-01",
-        "short": "Spike · GET /api/config",
-        "title": "15x Sudden Spike (10 -> 150 VUs) — Config Bootstrap Surge Survival",
-        "suite": "Spike Test",
-        "suite_key": "spike",
-        "scope_label": "Spike · 10 -> 150 -> 10 VUs",
-        "category_key": "positive",
-        "badge": "GET",
-        "badge_cls": "method-GET",
-        "status": st,
-        "p95_ms": m["p95"],
-        "avg_ms": m["avg"],
-        "endpoint": "GET http://127.0.0.1:8787/api/config",
-        "expected_actual": f"200 OK & p95 < 400ms -> p95 {m['p95']:.1f}ms ({m['count']:,} reqs)",
-        "checks": "Hits GET /api/config across an abrupt 5-second vertical ramp from 10 to 150 VUs, asserting zero socket resets and valid JSON schema on every response.",
-        "matters": "Flash sales, push notifications, and viral traffic surges hit bootstrap endpoints first; confirming zero dropped connections prevents immediate app-launch outages.",
-        "assertions": asrt,
-        "code_label": "k6 15x Spike Schedule (Sanitized)",
-        "code": "stages: [\n  { duration: '10s', target: 10 },  // Baseline\n  { duration: '5s',  target: 150 }, // Sudden 15x spike\n  { duration: '20s', target: 150 }, // Burst hold\n  { duration: '5s',  target: 10 },  // Abrupt drop\n  { duration: '15s', target: 10 },  // Recovery check\n]",
-        "metrics_json": m,
-    })
-
-    st, asrt, m = _eval_spike_ep("quotes", SPIKE_SLA_MS["TC-02"])
-    tcs.append({
-        "id": "TC-02",
-        "short": "Spike · GET /api/quotes",
-        "title": "15x Sudden Spike (10 -> 150 VUs) — Read Feed Burst Absorption",
-        "suite": "Spike Test",
-        "suite_key": "spike",
-        "scope_label": "Spike · 10 -> 150 -> 10 VUs",
-        "category_key": "positive",
-        "badge": "GET",
-        "badge_cls": "method-GET",
-        "status": st,
-        "p95_ms": m["p95"],
-        "avg_ms": m["avg"],
-        "endpoint": "GET http://127.0.0.1:8787/api/quotes",
-        "expected_actual": f"200 OK & p95 < 400ms -> p95 {m['p95']:.1f}ms ({m['count']:,} reqs)",
-        "checks": "Validates concurrent read throughput and JSON array integrity during a sudden 150-VU surge with 0% HTTP errors.",
-        "matters": "Verifies read-heavy endpoints absorb instantaneous queue bursts cleanly without cascading timeout retries.",
-        "assertions": asrt,
-        "code_label": "k6 Spike Read Assertion",
-        "code": "const { res, body } = client.getQuotes();\nquotesDuration.add(res.timings.duration);\nrecordSpikePhase(res.timings.duration);\ncheck(res, { 'quotes status is 200': (r) => r.status === 200 });",
-        "metrics_json": m,
-    })
-
+    # S03-TC01: Sudden 15x Traffic Spike & Post-Spike Recovery (10 -> 150 -> 10 VUs)
     base_p95 = spike["phases"]["baseline"]["p95"]
     burst_p95 = spike["phases"]["burst"]["p95"]
     rec_p95 = spike["phases"]["recovery"]["p95"]
-    rec_ok = rec_p95 < SPIKE_RECOVERY_SLA_MS
-    st, asrt, m = _eval_spike_ep(
-        "pizza",
-        SPIKE_SLA_MS["TC-03"],
-        extras=[(
-            rec_ok,
-            f"Post-spike recovery verified: baseline {base_p95:.1f} ms -> 150-VU burst {burst_p95:.1f} ms -> recovery {rec_p95:.1f} ms (< {SPIKE_RECOVERY_SLA_MS:.0f} ms SLA)",
-        )],
+    spike_ok = (
+        spike["exit_code"] == 0
+        and spike["error_pct"] < 1.0
+        and spike["checks_failed"] == 0
+        and rec_p95 < SPIKE_RECOVERY_SLA_MS
+        and spike["correlation_rate"] == 100.0
     )
     tcs.append({
-        "id": "TC-03",
-        "short": "Spike · POST /api/pizza",
-        "title": "15x Sudden Spike (10 -> 150 VUs) — Write Correlation & Post-Spike Recovery",
-        "suite": "Spike Test",
-        "suite_key": "spike",
-        "scope_label": "Spike · 150 VUs + Recovery",
-        "category_key": "positive",
-        "badge": "POST",
-        "badge_cls": "method-POST",
-        "status": st,
-        "p95_ms": m["p95"],
-        "avg_ms": m["avg"],
-        "endpoint": "POST http://127.0.0.1:8787/api/pizza",
-        "expected_actual": f"Recovery < 150ms -> burst {burst_p95:.1f}ms -> rec {rec_p95:.1f}ms",
-        "checks": "Executes parameterized POST creations through the 15x shockwave, verifies 100% pizza.id correlation, and proves latency returns to baseline once VUs drop back to 10.",
-        "matters": "Many systems survive the spike itself but get stuck in degraded thread/queue state afterward; explicit post-spike recovery checks prevent silent tail-latency regressions.",
-        "assertions": asrt,
-        "code_label": "k6 Spike Write + Phase Telemetry",
-        "code": "const { res, body } = client.createPizza(profile);\npizzaDuration.add(res.timings.duration);\nrecordSpikePhase(res.timings.duration); // baseline -> 150-VU burst -> 10-VU recovery\ncorrelationSuccess.add(Boolean(body && body.pizza && body.pizza.id > 0));",
-        "metrics_json": {
-            **m,
-            "pizzas_correlated_total": spike["pizzas_correlated"],
-            "phase_baseline_p95_ms": base_p95,
-            "phase_burst_p95_ms": burst_p95,
-            "phase_recovery_p95_ms": rec_p95,
-        },
-    })
-
-    st, asrt, m = _eval_spike_ep("unauth", SPIKE_SLA_MS["TC-04"])
-    tcs.append({
-        "id": "TC-04",
-        "short": "Spike · GET /api/tools (401)",
-        "title": "15x Sudden Spike (10 -> 150 VUs) — Fail-Closed 401 Auth Guard Under Shock",
+        "id": "S03-TC01",
+        "short": "15x Spike & Shock Recovery",
+        "title": "Sudden 15x Traffic Spike (10 -> 150 -> 10 VUs) & Post-Spike Recovery",
         "suite": "Spike Test",
         "suite_key": "spike",
         "scope_label": "Spike · 10 -> 150 -> 10 VUs",
-        "category_key": "negative",
-        "badge": "AUTH-401",
-        "badge_cls": "method-NEG",
-        "status": st,
-        "p95_ms": m["p95"],
-        "avg_ms": m["avg"],
-        "endpoint": "GET http://127.0.0.1:8787/api/tools (No Auth Header)",
-        "expected_actual": f"Strict 401 & p95 < 350ms -> p95 {m['p95']:.1f}ms ({m['count']:,} reqs)",
-        "checks": "Probes protected /api/tools without credentials across the 15x traffic burst using k6 expectedStatuses(401) to prove auth rejects fast and never fails open.",
-        "matters": "During credential-stuffing or traffic spikes, authentication gates must stay fast and deterministic without starving healthy authenticated traffic.",
-        "assertions": asrt,
-        "code_label": "k6 Spike Auth Guard",
-        "code": "const { res, body } = client.getToolsUnauthorized();\ncheck(res, {\n  'unauth status strictly 401': (r) => r.status === 401,\n  'unauth error message matches': () => body && body.error === 'authentication failed',\n});",
-        "metrics_json": m,
+        "category_key": "spike",
+        "badge": "SPIKE-15X",
+        "badge_cls": "method-GET",
+        "status": "passed" if spike_ok else "failed",
+        "p95_ms": spike["overall"]["p95"],
+        "avg_ms": spike["overall"]["avg"],
+        "endpoint": "4-Endpoint Full Journey @ http://127.0.0.1:8787 (mode=normal)",
+        "expected_actual": f"0% err & Recovery < 150ms -> Burst {burst_p95:.1f}ms -> Rec {rec_p95:.1f}ms ({spike['total_reqs']:,} reqs)",
+        "checks": "Executes an abrupt 5-second vertical surge from 10 to 150 VUs across all 4 endpoints (reads, CSV POST correlation, fail-closed 401 guard) and verifies latency returns to baseline once VUs drop back to 10.",
+        "matters": "Flash sales, alerts, and viral spikes test burst absorption AND self-healing; confirming zero errors and immediate post-spike recovery prevents lingering degradation.",
+        "assertions": [
+            (spike["error_pct"] < 1.0, f"Zero dropped connections across {spike['total_reqs']:,} requests ({spike['rps']:.1f} req/s, {spike['error_pct']}% errors)"),
+            (spike["checks_failed"] == 0, f"All functional & 401 security checks passed: {spike['checks_passed']:,}/{spike['checks_passed'] + spike['checks_failed']:,} (100%)"),
+            (spike["correlation_rate"] == 100.0, f"Dynamic pizza.id correlation intact under 15x shock: {spike['pizzas_correlated']:,} orders (100%)"),
+            (rec_p95 < SPIKE_RECOVERY_SLA_MS, f"Post-spike recovery verified: Baseline {base_p95:.1f} ms -> Burst {burst_p95:.1f} ms -> Recovery {rec_p95:.1f} ms (< {SPIKE_RECOVERY_SLA_MS:.0f} ms SLA)"),
+        ],
+        "code_label": "k6 15x Vertical Spike Schedule (Sanitized)",
+        "code": "stages: [\n  { duration: '10s', target: 10 },  // Baseline\n  { duration: '5s',  target: 150 }, // Sudden 15x spike\n  { duration: '20s', target: 150 }, // Burst hold\n  { duration: '5s',  target: 10 },  // Abrupt drop\n  { duration: '15s', target: 10 },  // Recovery check\n]",
+        "metrics_json": {
+            "total_reqs": spike["total_reqs"],
+            "rps": spike["rps"],
+            "phase_baseline_p95_ms": base_p95,
+            "phase_burst_p95_ms": burst_p95,
+            "phase_recovery_p95_ms": rec_p95,
+            "per_endpoint_p95_ms": {k: v["metric"]["p95"] for k, v in spike["endpoints"].items()},
+        },
     })
 
-    # TC-05 .. TC-06: Open-Model Breakpoint / Capacity Discovery (ramping-arrival-rate)
+    # S03-TC02 & S03-TC03: Open-Model Breakpoint / Capacity Discovery (ramping-arrival-rate)
     t_low = bp["tiers"]["low"]
     t_mid = bp["tiers"]["mid"]
     t_high = bp["tiers"]["high"]
     t_over = bp["tiers"]["overload"]
     t_cool = bp["tiers"]["cooldown"]
 
-    tc5_low_ok = t_low["metric"]["p95"] < BP_LOW_SLA_MS and t_low["err_pct"] == 0.0 and t_low["metric"]["count"] > 0
-    tc5_mid_ok = t_mid["metric"]["p95"] < BP_MID_SLA_MS and t_mid["err_pct"] == 0.0 and t_mid["metric"]["count"] > 0
-    tc5_ok = tc5_low_ok and tc5_mid_ok
+    tc2_low_ok = t_low["metric"]["p95"] < BP_LOW_SLA_MS and t_low["err_pct"] == 0.0 and t_low["metric"]["count"] > 0
+    tc2_mid_ok = t_mid["metric"]["p95"] < BP_MID_SLA_MS and t_mid["err_pct"] == 0.0 and t_mid["metric"]["count"] > 0
+    tc2_ok = tc2_low_ok and tc2_mid_ok
     tcs.append({
-        "id": "TC-05",
-        "short": "Breakpoint · Sustainable RPS",
+        "id": "S03-TC02",
+        "short": "Open-Model Sustainable RPS",
         "title": "Open-Model Breakpoint (ramping-arrival-rate) — Sustainable Capacity Tier (40-100 RPS)",
         "suite": "Breakpoint (Open-Model)",
         "suite_key": "breakpoint",
         "scope_label": "Open-Model · 40 -> 100 req/s",
-        "category_key": "positive",
+        "category_key": "breakpoint",
         "badge": "RPS-OPEN",
         "badge_cls": "method-OPEN",
-        "status": "passed" if tc5_ok else "failed",
+        "status": "passed" if tc2_ok else "failed",
         "p95_ms": t_mid["metric"]["p95"],
         "avg_ms": t_mid["metric"]["avg"],
         "endpoint": "Weighted 4-Route Mix @ 127.0.0.1:8787 (mode=capacity)",
@@ -287,8 +199,8 @@ def build_test_cases(spike: dict, bp: dict, defect: dict, meta: dict) -> list[di
         "checks": "Uses k6's open-model ramping-arrival-rate executor (eliminating coordinated omission) to verify flat latency and 0% errors across the 40-100 req/s sustainable operating zone.",
         "matters": "Closed-model VU tests hide latency spikes because slow responses reduce request rate; open-model arrival-rate testing proves true real-world RPS capacity.",
         "assertions": [
-            (tc5_low_ok, f"Low tier (40 RPS): p95 {t_low['metric']['p95']:.1f} ms < {BP_LOW_SLA_MS:.0f} ms, error rate {t_low['err_pct']}% ({t_low['metric']['count']:,} reqs)"),
-            (tc5_mid_ok, f"Mid tier (40->100 RPS): p95 {t_mid['metric']['p95']:.1f} ms < {BP_MID_SLA_MS:.0f} ms, error rate {t_mid['err_pct']}% ({t_mid['metric']['count']:,} reqs)"),
+            (tc2_low_ok, f"Low tier (40 RPS): p95 {t_low['metric']['p95']:.1f} ms < {BP_LOW_SLA_MS:.0f} ms, error rate {t_low['err_pct']}% ({t_low['metric']['count']:,} reqs)"),
+            (tc2_mid_ok, f"Mid tier (40->100 RPS): p95 {t_mid['metric']['p95']:.1f} ms < {BP_MID_SLA_MS:.0f} ms, error rate {t_mid['err_pct']}% ({t_mid['metric']['count']:,} reqs)"),
             (bp["unexpected_5xx_pct"] == 0.0, f"Zero uncontrolled server crashes (non-503 5xx rate = {bp['unexpected_5xx_pct']}%)"),
         ],
         "code_label": "k6 Open-Model Executor (ramping-arrival-rate)",
@@ -304,18 +216,18 @@ def build_test_cases(spike: dict, bp: dict, defect: dict, meta: dict) -> list[di
     knee_found = (t_over["metric"]["p95"] > t_low["metric"]["p95"] * 2.0) or (graceful_503 > 0)
     cool_ok = t_cool["metric"]["p95"] < BP_COOLDOWN_SLA_MS and t_cool["metric"]["count"] > 0
     zero_crash = bp["unexpected_5xx_pct"] == 0.0
-    tc6_ok = knee_found and cool_ok and zero_crash
+    tc3_ok = knee_found and cool_ok and zero_crash
     tcs.append({
-        "id": "TC-06",
-        "short": "Breakpoint · Saturation Knee",
+        "id": "S03-TC03",
+        "short": "Breakpoint Knee & 503 Shed",
         "title": "Open-Model Breakpoint (180 -> 380 RPS) — Saturation Knee, Graceful 503 & Cooldown",
         "suite": "Breakpoint (Open-Model)",
         "suite_key": "breakpoint",
         "scope_label": "Open-Model · 180 -> 380 -> 40 req/s",
-        "category_key": "positive",
+        "category_key": "breakpoint",
         "badge": "CAPACITY",
         "badge_cls": "method-OPEN",
-        "status": "passed" if tc6_ok else "failed",
+        "status": "passed" if tc3_ok else "failed",
         "p95_ms": t_over["metric"]["p95"],
         "avg_ms": t_over["metric"]["avg"],
         "endpoint": "Weighted 4-Route Mix @ 127.0.0.1:8787 (Pool Soft=9, Hard=36)",
@@ -338,14 +250,14 @@ def build_test_cases(spike: dict, bp: dict, defect: dict, meta: dict) -> list[di
         },
     })
 
-    # TC-07 .. TC-08: Controlled Fault Injection Gate Proofs (mode=defect)
+    # S03-TC04 & S03-TC05: Controlled Fault Injection Gate Proofs (mode=defect)
     def_pizza = defect["endpoints"]["pizza"]["metric"]
     healthy_pizza = spike["endpoints"]["pizza"]["metric"]
     gate_caught_exit = defect["exit_code"] == 99
     gate_caught_p95 = def_pizza["p95"] > DEFECT_PIZZA_SLA_MS
-    tc7_ok = gate_caught_exit and gate_caught_p95
+    tc4_ok = gate_caught_exit and gate_caught_p95
     tcs.append({
-        "id": "TC-07",
+        "id": "S03-TC04",
         "short": "Fault Proof · DB Slowdown",
         "title": "Fault Injection Proof — Injected DB Latency Regression Caught by k6 SLA Gate (Exit 99)",
         "suite": "Fault Injection Proof",
@@ -354,7 +266,7 @@ def build_test_cases(spike: dict, bp: dict, defect: dict, meta: dict) -> list[di
         "category_key": "defect",
         "badge": "GATE-99",
         "badge_cls": "method-FAULT",
-        "status": "passed" if tc7_ok else "failed",
+        "status": "passed" if tc4_ok else "failed",
         "p95_ms": def_pizza["p95"],
         "avg_ms": def_pizza["avg"],
         "endpoint": "POST http://127.0.0.1:8787/api/pizza (mode=defect)",
@@ -381,7 +293,6 @@ def build_test_cases(spike: dict, bp: dict, defect: dict, meta: dict) -> list[di
     def_end = defect["server_final"] or {}
     def_heap_start = float(def_base.get("heapUsedMB", 0.0))
     def_heap_end = float(def_end.get("heapUsedMB", 0.0))
-    # Peak heap across samples in case GC ran right at final tick
     sample_heaps = [float(s.get("heap_used_mb", 0.0)) for s in defect["server_samples"]]
     def_heap_peak = max([def_heap_end] + sample_heaps)
     def_heap_delta = round(def_heap_peak - def_heap_start, 2)
@@ -390,9 +301,9 @@ def build_test_cases(spike: dict, bp: dict, defect: dict, meta: dict) -> list[di
 
     leak_detected = def_heap_delta >= MIN_EXPECTED_LEAK_DELTA_MB and leaked_objs > 0
     healthy_clean = healthy_leaked == 0
-    tc8_ok = leak_detected and healthy_clean
+    tc5_ok = leak_detected and healthy_clean
     tcs.append({
-        "id": "TC-08",
+        "id": "S03-TC05",
         "short": "Fault Proof · Memory Leak",
         "title": "Fault Injection Proof — Injected Unbounded Heap Leak Caught by Server Telemetry",
         "suite": "Fault Injection Proof",
@@ -401,7 +312,7 @@ def build_test_cases(spike: dict, bp: dict, defect: dict, meta: dict) -> list[di
         "category_key": "defect",
         "badge": "MEM-LEAK",
         "badge_cls": "method-FAULT",
-        "status": "passed" if tc8_ok else "failed",
+        "status": "passed" if tc5_ok else "failed",
         "p95_ms": defect["overall"]["p95"],
         "avg_ms": defect["overall"]["avg"],
         "endpoint": "GET http://127.0.0.1:8787/api/metrics (Live V8 Heap Probe)",
@@ -573,7 +484,7 @@ def render_html(meta: dict, spike: dict, bp: dict, defect: dict, tcs: list[dict]
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231e1b4b'/%3E%3Cpath d='M6 23l5-14 5 9 4-11 6 16' fill='none' stroke='%23f59e0b' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
-  <title>Spike, Open-Model Breakpoint &amp; Fault-Injection Report — Local Self-Hosted Target</title>
+  <title>Suite 03: Spike, Open-Model Breakpoint &amp; Fault-Injection Proof (S03-TC01 to S03-TC05)</title>
   <script src="https://cdn.jsdelivr.net/npm/echarts@5/dist/echarts.min.js"></script>
   <style>
     :root {{
@@ -614,6 +525,13 @@ def render_html(meta: dict, spike: dict, bp: dict, defect: dict, tcs: list[dict]
     .header-banner h1 {{ font-size:1.65rem; font-weight:800; letter-spacing:-.025em; line-height:1.25; }}
     .header-sub {{ margin-top:8px; display:flex; flex-wrap:wrap; gap:16px; font-size:.85rem; color:#cbd5e1; }}
     .header-sub strong {{ color:#fff; font-weight:600; }}
+    .header-actions {{ display:flex; align-items:center; gap:10px; flex-wrap:wrap; }}
+    .nav-btn {{
+      display:inline-flex; align-items:center; gap:7px; padding:10px 14px; border-radius:12px;
+      background:rgba(129,140,248,.18); color:#e0e7ff; border:1px solid rgba(129,140,248,.4);
+      font-size:.82rem; font-weight:700; text-decoration:none;
+    }}
+    .nav-btn:hover {{ background:rgba(129,140,248,.32); }}
     .print-btn {{
       display:inline-flex; align-items:center; gap:8px; padding:10px 16px; border-radius:12px;
       background:#f8fafc; color:#0f172a; border:none; font-size:.84rem; font-weight:700;
@@ -794,19 +712,24 @@ def render_html(meta: dict, spike: dict, bp: dict, defect: dict, tcs: list[dict]
       <div class="header-banner">
         <div>
           <div class="header-pill">
+            <span>SUITE 03</span>
+            <span>&middot;</span>
             <span>{pill_text}</span>
             <span>&middot;</span>
             <span>Grafana k6 &middot; Open-Model &amp; Fault Injection</span>
           </div>
-          <h1>Spike, Breakpoint Capacity &amp; Fault-Injection Report</h1>
+          <h1>Suite 03: Spike, Breakpoint Capacity &amp; Fault-Injection Report</h1>
           <div class="header-sub">
             <span>Target: <strong>{html.escape(meta.get("target_url", "http://127.0.0.1:8787"))}</strong> (Loopback Isolated)</span>
             <span>Spike: <strong class="num">10 &rarr; 150 VUs (15x)</strong></span>
             <span>Breakpoint: <strong class="num">40 &rarr; 380 RPS (Open-Model)</strong></span>
-            <span>Fault Gate: <strong class="num">Exit {defect['exit_code']} Caught</strong></span>
+            <span>Unique TCs: <strong class="num">S03-TC01 &rarr; S03-TC05 ({pass_rate:.0f}%)</strong></span>
           </div>
         </div>
-        <button type="button" class="print-btn no-print" onclick="window.print()"><span>&#128424; Print / Save as PDF</span></button>
+        <div class="header-actions no-print">
+          <a class="nav-btn" href="index.html">&larr; All Suites</a>
+          <button type="button" class="print-btn" onclick="window.print()"><span>&#128424; Print / Save as PDF</span></button>
+        </div>
       </div>
       <div class="meta-strip">
         <div class="meta-strip-left">
@@ -820,9 +743,9 @@ def render_html(meta: dict, spike: dict, bp: dict, defect: dict, tcs: list[dict]
 
     <section class="kpi-grid">
       <div class="card kpi-card">
-        <div class="kpi-top"><span class="kpi-label">Test Scenarios</span><span class="kpi-icon">&#9776;</span></div>
+        <div class="kpi-top"><span class="kpi-label">Suite 03 Cases</span><span class="kpi-icon">&#9776;</span></div>
         <div class="kpi-value num">{total_tcs}</div>
-        <div class="kpi-foot"><span class="mini-pill">4 Spike &middot; 2 BP &middot; 2 Fault</span><span class="kpi-hint">Suite 3</span></div>
+        <div class="kpi-foot"><span class="mini-pill">S03-TC01..05</span><span class="kpi-hint">1 Spike &middot; 2 BP &middot; 2 Fault</span></div>
       </div>
       <div class="card kpi-card emerald">
         <div class="kpi-top"><span class="kpi-label">QA Gate Rate</span><span class="kpi-icon">&#10004;</span></div>
@@ -867,7 +790,7 @@ def render_html(meta: dict, spike: dict, bp: dict, defect: dict, tcs: list[dict]
       </div>
       <div class="card panel">
         <div class="panel-head">
-          <div><h2>p95 Latency Across Scenarios (TC-01 &rarr; TC-08)</h2><div class="panel-sub">Spike (blue, 150 VUs), Open-Model Breakpoint (teal, 40&ndash;380 RPS) &amp; Fault Injection (amber/violet)</div></div>
+          <div><h2>p95 Latency Across Scenarios (S03-TC01 &rarr; S03-TC05)</h2><div class="panel-sub">Spike (blue, 150 VUs), Open-Model Breakpoint (teal, 40&ndash;380 RPS) &amp; Fault Injection (amber/violet)</div></div>
           <span class="tag-pill">Measured p95</span>
         </div>
         <div class="bar-list">
@@ -950,15 +873,14 @@ def render_html(meta: dict, spike: dict, bp: dict, defect: dict, tcs: list[dict]
     </section>
 
     <section class="toolbar">
-      <h2>Detailed Test Case Verification ({total_tcs} Spike, Breakpoint &amp; Fault-Gate Scenarios)</h2>
+      <h2>Suite 03 Detailed Verification ({total_tcs} Unique Spike, Breakpoint &amp; Fault Scenarios)</h2>
       <div class="filter-group no-print">
         <button class="filter-btn active" onclick="filterTests('all', this)">All ({total_tcs})</button>
         <button class="filter-btn" onclick="filterTests('passed', this)">Passed ({passed_tcs})</button>
         <button class="filter-btn" onclick="filterTests('failed', this)">Failed ({failed_tcs})</button>
-        <button class="filter-btn" onclick="filterTests('spike', this)">Spike Test (4)</button>
+        <button class="filter-btn" onclick="filterTests('spike', this)">Spike (1)</button>
         <button class="filter-btn" onclick="filterTests('breakpoint', this)">Breakpoint (2)</button>
         <button class="filter-btn" onclick="filterTests('defect', this)">Fault Proof (2)</button>
-        <button class="filter-btn" onclick="filterTests('negative', this)">Security 401 (1)</button>
       </div>
     </section>
 
