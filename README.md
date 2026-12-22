@@ -21,7 +21,8 @@ Performance Test/
 ├── fixtures/
 │   └── pizza_profiles.csv              # Synthetic non-PII payload parameterization fixture
 ├── jmeter/
-│   └── quickpizza_benchmark.jmx        # Apache JMeter 5.6.3 CLI test plan
+│   ├── quickpizza_benchmark.jmx          # Public sandbox Apache JMeter 5.6.3 plan (Max 5 Threads)
+│   └── local_100vu_benchmark.jmx         # Local 100-Thread Head-to-Head JMeter plan (127.0.0.1)
 ├── k6/
 │   ├── config/
 │   │   ├── profiles.js                   # Public sandbox SLA thresholds & smoke/load profiles
@@ -31,20 +32,24 @@ Performance Test/
 │   │   └── quickpizzaClient.js           # Reusable QuickPizza HTTP endpoint client layer
 │   ├── quickpizza_benchmark.js           # Public sandbox Grafana k6 benchmark runner
 │   ├── local_stress_soak.js              # Localhost-only Stress & Soak suite (with loopback safety guard)
-│   └── local_spike_breakpoint.js         # Localhost-only Spike, Breakpoint (RPS) & Fault-Injection suite
+│   ├── local_spike_breakpoint.js         # Localhost-only Spike, Breakpoint (RPS) & Fault-Injection suite
+│   └── local_100vu_benchmark.js          # Local 100-VU Head-to-Head k6 runner (paired with JMeter)
 ├── local_target/
 │   └── server.js                         # Zero-dependency Node.js target (normal, capacity & defect modes)
 ├── reports/
 │   ├── performance_benchmark_report.html # Public k6 vs JMeter Executive Dark HTML dashboard
 │   ├── local_stress_soak_report.html     # Local Stress & Soak Executive Dark HTML dashboard
-│   └── local_spike_breakpoint_report.html # Local Spike, Breakpoint & Fault-Injection dashboard
+│   ├── local_spike_breakpoint_report.html # Local Spike, Breakpoint & Fault-Injection dashboard
+│   └── local_100vu_head_to_head_report.html # Local 100-VU k6 vs JMeter Resource Benchmark dashboard
 ├── scripts/
 │   ├── run_benchmarks.ps1                # Runs public k6 + JMeter sequentially & captures peak OS RAM
 │   ├── generate_perf_report.py           # Parses public k6 JSON + JMeter JTL into sanitized HTML report
 │   ├── run_local_stress_soak.ps1         # Launches local target, runs Stress + Soak & captures server RAM
 │   ├── generate_stress_soak_report.py    # Generates Stress & Soak Executive Dark HTML report
 │   ├── run_local_spike_breakpoint.ps1    # Runs Spike, Open-Model Breakpoint & Fault-Injection Gate Proof
-│   └── generate_spike_breakpoint_report.py # Generates Spike, Breakpoint & Fault-Injection HTML report
+│   ├── generate_spike_breakpoint_report.py # Generates Spike, Breakpoint & Fault-Injection HTML report
+│   ├── run_local_head_to_head.ps1        # Runs identical 100-VU k6 vs JMeter with 2s RAM/CPU telemetry
+│   └── generate_head_to_head_report.py   # Generates 100-VU Head-to-Head Resource Comparison HTML report
 └── .gitignore                          # Excludes raw run outputs (results/, *.jtl, *.json, *.log)
 ```
 
@@ -58,6 +63,9 @@ Extends local loopback testing with abrupt traffic shock, open-model throughput 
 - **Test 1 — Sudden 15x Spike & Recovery (`PROFILE=spike`):** Jumps vertically `10 → 150 → 10 VUs` to validate burst survival, 100% JSON correlation, and post-spike latency recovery (`p95 < 150 ms`).
 - **Test 2 — Open-Model Breakpoint Capacity (`PROFILE=breakpoint`, `mode=capacity`):** Ramps arrival rate `40 → 100 → 180 → 280 → 380 → 40 req/s` to locate the exact saturation knee, verify graceful `HTTP 503` load-shedding (`0%` crashes), and confirm cooldown recovery.
 - **Test 3 — Controlled Fault-Injection Gate (`PROFILE=defect`, `mode=defect`):** Injects a simulated unindexed DB query slowdown (`POST /api/pizza` `+240–325 ms`) plus an unbounded V8 heap leak to prove the k6 CI gate reliably exits `99` and server telemetry flags live heap growth.
+
+## Suite 4: Local 100-VU Head-to-Head Resource Benchmark — k6 vs JMeter (`127.0.0.1`)
+Eliminates public-sandbox concurrency caps by executing an **identical 100-VU / 100-Thread workload** (`10s` ramp-up + `50s` steady, `150ms` think time) sequentially on **Grafana k6 (Go)** and **Apache JMeter 5.6.3 (JVM)** against `http://127.0.0.1:8787`, sampling live OS `WorkingSet64` RAM and `TotalProcessorTime` CPU every 2 seconds to quantify real-world Go vs JVM efficiency at scale.
 
 ## How to Run Locally
 ```powershell
@@ -84,6 +92,13 @@ powershell -ExecutionPolicy Bypass -File .\scripts\run_local_spike_breakpoint.ps
 
 # 2. Generate the Spike, Breakpoint & Fault-Injection Executive Dark HTML dashboard
 python .\scripts\generate_spike_breakpoint_report.py
+
+# --- Suite 4: Local 100-VU Head-to-Head Resource Benchmark (k6 vs JMeter) ---
+# 1. Auto-start local target, run identical 100-VU k6 & 100-Thread JMeter with live RAM/CPU sampling
+powershell -ExecutionPolicy Bypass -File .\scripts\run_local_head_to_head.ps1
+
+# 2. Generate the 100-VU Head-to-Head Resource Comparison HTML dashboard
+python .\scripts\generate_head_to_head_report.py
 ```
 
 ## Privacy & Security Hygiene
