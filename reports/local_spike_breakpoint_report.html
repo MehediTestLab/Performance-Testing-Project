@@ -1,0 +1,976 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231e1b4b'/%3E%3Cpath d='M6 23l5-14 5 9 4-11 6 16' fill='none' stroke='%23f59e0b' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  <title>Spike, Open-Model Breakpoint &amp; Fault-Injection Report — Local Self-Hosted Target</title>
+  <script src="https://cdn.jsdelivr.net/npm/echarts@5/dist/echarts.min.js"></script>
+  <style>
+    :root {
+      --bg:#0f172a; --surface:#1e293b; --surface-soft:#162033; --surface-deep:#0b1220; --border:#334155;
+      --text:#f1f5f9; --text-secondary:#cbd5e1; --muted:#94a3b8;
+      --emerald:#10b981; --emerald-light:#34d399; --emerald-bg:rgba(16,185,129,.14); --emerald-border:rgba(16,185,129,.35);
+      --rose:#f43f5e; --rose-light:#fb7185; --rose-bg:rgba(244,63,94,.14); --rose-border:rgba(244,63,94,.35);
+      --blue:#38bdf8; --blue-light:#7dd3fc; --blue-bg:rgba(56,189,248,.14); --blue-border:rgba(56,189,248,.35);
+      --indigo:#818cf8; --indigo-light:#a5b4fc; --indigo-bg:rgba(129,140,248,.14); --indigo-border:rgba(129,140,248,.35);
+      --teal:#2dd4bf; --teal-light:#5eead4; --teal-bg:rgba(45,212,191,.14); --teal-border:rgba(45,212,191,.35);
+      --amber:#f59e0b; --amber-light:#fbbf24; --amber-bg:rgba(245,158,11,.14); --amber-border:rgba(245,158,11,.35);
+      --violet:#a78bfa; --violet-bg:rgba(167,139,250,.14); --violet-border:rgba(167,139,250,.35);
+    }
+    * { box-sizing:border-box; margin:0; padding:0; }
+    body {
+      font-family:"Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+      background:var(--bg); color:var(--text); line-height:1.55;
+      padding:28px 20px 64px; min-height:100vh; -webkit-font-smoothing:antialiased;
+    }
+    .num { font-variant-numeric:tabular-nums; }
+    .mono { font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:.81rem; }
+    .container { max-width:1200px; margin:0 auto; display:flex; flex-direction:column; gap:22px; }
+    .card {
+      background:var(--surface); border:1px solid var(--border); border-radius:16px;
+      box-shadow:0 4px 20px rgba(2,6,23,.32);
+    }
+    .header-card { overflow:hidden; }
+    .header-banner {
+      background:linear-gradient(135deg,#0b1120 0%,#1e1b4b 52%,#0f172a 100%);
+      color:#fff; padding:26px 30px; display:flex; flex-wrap:wrap;
+      justify-content:space-between; align-items:flex-start; gap:16px;
+    }
+    .header-pill {
+      display:inline-flex; align-items:center; gap:7px; padding:4px 12px; border-radius:999px;
+      font-size:.75rem; font-weight:600; background:rgba(16,185,129,.14);
+      border:1px solid rgba(16,185,129,.35); color:#6ee7b7; margin-bottom:10px;
+    }
+    .header-banner h1 { font-size:1.65rem; font-weight:800; letter-spacing:-.025em; line-height:1.25; }
+    .header-sub { margin-top:8px; display:flex; flex-wrap:wrap; gap:16px; font-size:.85rem; color:#cbd5e1; }
+    .header-sub strong { color:#fff; font-weight:600; }
+    .print-btn {
+      display:inline-flex; align-items:center; gap:8px; padding:10px 16px; border-radius:12px;
+      background:#f8fafc; color:#0f172a; border:none; font-size:.84rem; font-weight:700;
+      cursor:pointer; box-shadow:0 2px 10px rgba(0,0,0,.35);
+    }
+    .print-btn:hover { background:#e0f2fe; }
+    .meta-strip {
+      background:var(--surface-soft); border-top:1px solid var(--border); padding:11px 30px;
+      display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center;
+      gap:10px; font-size:.78rem; color:var(--text-secondary);
+    }
+    .meta-strip-left { display:flex; flex-wrap:wrap; align-items:center; gap:16px; }
+    .status-dot { width:8px; height:8px; border-radius:50%; display:inline-block; margin-right:5px; }
+    .kpi-grid { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:15px; }
+    @media (max-width:1024px) { .kpi-grid { grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); } }
+    .kpi-card {
+      padding:18px 20px; border-top:4px solid var(--blue);
+      display:flex; flex-direction:column; justify-content:space-between; gap:12px;
+    }
+    .kpi-card.emerald { border-top-color:var(--emerald); }
+    .kpi-card.indigo { border-top-color:var(--indigo); }
+    .kpi-card.teal { border-top-color:var(--teal); }
+    .kpi-card.amber { border-top-color:var(--amber); }
+    .kpi-top { display:flex; justify-content:space-between; align-items:center; }
+    .kpi-label { font-size:.72rem; font-weight:700; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); }
+    .kpi-icon {
+      width:34px; height:34px; border-radius:10px; display:inline-flex; align-items:center; justify-content:center;
+      background:var(--blue-bg); color:var(--blue-light); font-size:.95rem;
+    }
+    .kpi-card.emerald .kpi-icon { background:var(--emerald-bg); color:var(--emerald-light); }
+    .kpi-card.indigo .kpi-icon { background:var(--indigo-bg); color:var(--indigo-light); }
+    .kpi-card.teal .kpi-icon { background:var(--teal-bg); color:var(--teal-light); }
+    .kpi-card.amber .kpi-icon { background:var(--amber-bg); color:var(--amber-light); }
+    .kpi-value { font-size:1.78rem; font-weight:800; letter-spacing:-.02em; color:var(--text); line-height:1.1; }
+    .kpi-card.emerald .kpi-value { color:var(--emerald-light); }
+    .kpi-card.teal .kpi-value { color:var(--teal-light); }
+    .kpi-card.amber .kpi-value { color:var(--amber-light); }
+    .kpi-foot { display:flex; align-items:center; justify-content:space-between; gap:6px; flex-wrap:wrap; }
+    .mini-pill {
+      padding:2px 9px; border-radius:999px; font-size:.7rem; font-weight:700;
+      background:var(--blue-bg); color:var(--blue-light);
+    }
+    .kpi-card.emerald .mini-pill { background:var(--emerald-bg); color:var(--emerald-light); }
+    .kpi-card.indigo .mini-pill { background:var(--indigo-bg); color:var(--indigo-light); }
+    .kpi-card.teal .mini-pill { background:var(--teal-bg); color:var(--teal-light); }
+    .kpi-card.amber .mini-pill { background:var(--amber-bg); color:var(--amber-light); }
+    .kpi-hint { font-size:.72rem; color:var(--muted); }
+    .charts-grid { display:grid; grid-template-columns:340px 1fr; gap:18px; }
+    @media (max-width:880px) { .charts-grid { grid-template-columns:1fr; } }
+    .echarts-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px; }
+    @media (max-width:920px) { .echarts-grid { grid-template-columns:1fr; } }
+    .panel { padding:22px 24px; }
+    .panel-head { display:flex; justify-content:space-between; align-items:flex-start; gap:10px; margin-bottom:16px; }
+    .panel h2 { font-size:1.02rem; font-weight:700; color:var(--text); }
+    .panel-sub { font-size:.78rem; color:var(--muted); margin-top:2px; }
+    .tag-pill {
+      padding:4px 10px; border-radius:999px; font-size:.72rem; font-weight:700;
+      background:var(--indigo-bg); color:var(--indigo-light); border:1px solid var(--indigo-border); white-space:nowrap;
+    }
+    .donut-wrap { display:flex; flex-direction:column; align-items:center; gap:14px; padding-top:8px; }
+    .legend { display:flex; gap:16px; font-size:.82rem; font-weight:600; color:var(--text-secondary); }
+    .legend-item { display:inline-flex; align-items:center; gap:7px; }
+    .dot { width:10px; height:10px; border-radius:50%; display:inline-block; }
+    .bar-list { display:flex; flex-direction:column; gap:11px; padding-top:2px; }
+    .bar-row { display:grid; grid-template-columns:250px 1fr 78px; align-items:center; gap:12px; font-size:.82rem; }
+    @media (max-width:640px) { .bar-row { grid-template-columns:1fr; gap:5px; } }
+    .bar-label { display:flex; align-items:center; gap:8px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-weight:600; color:var(--text-secondary); }
+    .bar-tc {
+      font-size:.69rem; font-weight:700; padding:2px 7px; border-radius:6px;
+      background:var(--indigo-bg); color:var(--indigo-light); border:1px solid var(--indigo-border);
+    }
+    .bar-track { background:var(--surface-deep); border-radius:999px; height:13px; overflow:hidden; border:1px solid var(--border); }
+    .bar-fill { height:100%; border-radius:999px; }
+    .bar-fill.pass-0 { background:linear-gradient(90deg,#38bdf8,#818cf8); }
+    .bar-fill.pass-1 { background:linear-gradient(90deg,#2dd4bf,#10b981); }
+    .bar-fill.pass-2 { background:linear-gradient(90deg,#f59e0b,#a78bfa); }
+    .bar-fill.fail { background:linear-gradient(90deg,#f59e0b,#f43f5e); }
+    .bar-val { text-align:right; color:var(--text-secondary); font-weight:700; font-size:.8rem; }
+    .chart-box { height:310px; width:100%; }
+    .api-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(320px,1fr)); gap:16px; }
+    .api-card { padding:20px 22px; border-left:4px solid var(--indigo); }
+    .api-card.teal { border-left-color:var(--teal); }
+    .api-card.amber { border-left-color:var(--amber); }
+    .api-card-head { display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:6px; }
+    .api-name { font-weight:800; font-size:.98rem; color:var(--text); }
+    .api-url { font-size:.77rem; color:var(--muted); word-break:break-word; margin-bottom:12px; }
+    .progress-track { height:9px; background:var(--surface-deep); border-radius:999px; overflow:hidden; margin-bottom:10px; border:1px solid var(--border); }
+    .progress-fill { height:100%; background:linear-gradient(90deg,#10b981,#2dd4bf); border-radius:999px; }
+    .progress-fill.amber { background:linear-gradient(90deg,#f59e0b,#a78bfa); }
+    .api-stats { display:flex; justify-content:space-between; font-size:.79rem; color:var(--text-secondary); font-weight:600; flex-wrap:wrap; gap:8px; }
+    .toolbar { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:12px; }
+    .toolbar h2 { font-size:1.15rem; font-weight:800; }
+    .filter-group { display:flex; flex-wrap:wrap; gap:8px; }
+    .filter-btn {
+      background:var(--surface); color:var(--text-secondary); border:1px solid var(--border);
+      padding:7px 14px; border-radius:999px; font-size:.8rem; font-weight:600; cursor:pointer;
+    }
+    .filter-btn:hover { border-color:var(--indigo); color:var(--text); }
+    .filter-btn.active { background:var(--indigo); color:#0f172a; border-color:var(--indigo); font-weight:700; }
+    .test-list { display:flex; flex-direction:column; gap:14px; }
+    .test-card { border-left:5px solid var(--emerald); overflow:hidden; }
+    .test-card.failed { border-left-color:var(--rose); }
+    .test-summary {
+      padding:16px 22px; display:flex; flex-wrap:wrap; justify-content:space-between;
+      align-items:center; gap:12px; cursor:pointer; background:var(--surface);
+    }
+    .test-summary:hover { background:#243247; }
+    .test-left { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+    .tc-id {
+      font-family:ui-monospace,Consolas,monospace; font-size:.76rem; font-weight:800;
+      padding:3px 9px; border-radius:7px; background:var(--indigo-bg); color:var(--indigo-light); border:1px solid var(--indigo-border);
+    }
+    .method-pill { font-family:ui-monospace,Consolas,monospace; font-size:.72rem; font-weight:800; padding:3px 9px; border-radius:7px; }
+    .method-GET { background:var(--blue-bg); color:var(--blue-light); border:1px solid var(--blue-border); }
+    .method-POST { background:var(--emerald-bg); color:var(--emerald-light); border:1px solid var(--emerald-border); }
+    .method-NEG { background:var(--amber-bg); color:var(--amber-light); border:1px solid var(--amber-border); }
+    .method-OPEN { background:var(--teal-bg); color:var(--teal-light); border:1px solid var(--teal-border); }
+    .method-FAULT { background:var(--violet-bg); color:var(--violet); border:1px solid var(--violet-border); }
+    .api-tag {
+      font-size:.72rem; font-weight:700; padding:3px 9px; border-radius:999px;
+      background:var(--surface-deep); color:var(--text-secondary); border:1px solid var(--border);
+    }
+    .test-title { font-weight:700; font-size:.95rem; color:var(--text); }
+    .test-right { display:flex; align-items:center; gap:10px; }
+    .status-pill { padding:4px 12px; border-radius:999px; font-size:.73rem; font-weight:800; }
+    .status-pill.passed { background:var(--emerald-bg); color:var(--emerald-light); border:1px solid var(--emerald-border); }
+    .status-pill.failed { background:var(--rose-bg); color:var(--rose-light); border:1px solid var(--rose-border); }
+    .dur-pill {
+      font-size:.78rem; font-weight:700; color:var(--text-secondary);
+      background:var(--surface-deep); border:1px solid var(--border); padding:4px 10px; border-radius:999px;
+    }
+    .chevron { color:var(--muted); font-size:.82rem; transition:transform .2s; }
+    .test-card.open .chevron { transform:rotate(180deg); }
+    .test-details { display:none; padding:18px 22px 22px; border-top:1px solid var(--border); background:var(--surface-soft); }
+    .test-card.open .test-details { display:block; }
+    .detail-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:12px; margin-bottom:14px; }
+    .info-box { background:var(--surface-deep); border:1px solid var(--border); border-radius:12px; padding:11px 14px; }
+    .info-box .lbl { font-size:.7rem; font-weight:700; color:var(--muted); text-transform:uppercase; letter-spacing:.05em; margin-bottom:4px; }
+    .info-box .val { font-size:.85rem; font-weight:600; word-break:break-word; color:var(--text); }
+    .callout-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); gap:12px; margin-bottom:14px; }
+    .callout { border-radius:12px; padding:12px 15px; font-size:.84rem; line-height:1.5; }
+    .callout.blue { background:rgba(56,189,248,.10); border:1px solid rgba(56,189,248,.28); color:#bae6fd; }
+    .callout.teal { background:rgba(45,212,191,.10); border:1px solid rgba(45,212,191,.28); color:#ccfbf1; }
+    .callout-title { font-size:.72rem; font-weight:800; text-transform:uppercase; letter-spacing:.05em; margin-bottom:4px; opacity:.92; }
+    .assertions-title { font-size:.74rem; font-weight:800; text-transform:uppercase; letter-spacing:.05em; color:var(--muted); margin-bottom:8px; }
+    .assertions { list-style:none; display:grid; grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); gap:8px; margin-bottom:16px; }
+    .assertions li {
+      font-size:.82rem; font-weight:500; padding:8px 12px; border-radius:10px;
+      background:rgba(16,185,129,.08); border:1px solid rgba(16,185,129,.26);
+      display:flex; align-items:center; gap:8px; color:var(--text-secondary);
+    }
+    .assertions li.bad { background:rgba(244,63,94,.10); border-color:rgba(244,63,94,.35); }
+    .assertions li .chk { color:var(--emerald-light); font-weight:800; }
+    .assertions li.bad .chk { color:var(--rose-light); }
+    .code-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); gap:12px; }
+    .code-lbl { font-size:.72rem; font-weight:800; text-transform:uppercase; letter-spacing:.05em; color:var(--muted); margin-bottom:6px; }
+    pre {
+      background:#090f1d; border:1px solid var(--border); border-radius:12px;
+      padding:13px 15px; overflow-x:auto; font-size:.77rem; color:#e2e8f0; max-height:260px; overflow-y:auto; line-height:1.5;
+    }
+    .footer {
+      padding:16px 22px; display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center;
+      gap:10px; font-size:.78rem; color:var(--muted); background:var(--surface-soft);
+    }
+    @media print {
+      @page { size:A4 portrait; margin:10mm; }
+      body { background:#0f172a !important; color:#f1f5f9 !important; padding:0 !important; -webkit-print-color-adjust:exact !important; print-color-adjust:exact !important; }
+      .no-print { display:none !important; }
+      .card { box-shadow:none !important; break-inside:avoid; page-break-inside:avoid; }
+      .test-details { display:block !important; }
+      .kpi-grid { grid-template-columns:repeat(5,minmax(0,1fr)) !important; gap:8px !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="card header-card">
+      <div class="header-banner">
+        <div>
+          <div class="header-pill">
+            <span>&#10004; All 8/8 Spike, Breakpoint &amp; Fault-Gate Checks Passing</span>
+            <span>&middot;</span>
+            <span>Grafana k6 &middot; Open-Model &amp; Fault Injection</span>
+          </div>
+          <h1>Spike, Breakpoint Capacity &amp; Fault-Injection Report</h1>
+          <div class="header-sub">
+            <span>Target: <strong>http://127.0.0.1:8787</strong> (Loopback Isolated)</span>
+            <span>Spike: <strong class="num">10 &rarr; 150 VUs (15x)</strong></span>
+            <span>Breakpoint: <strong class="num">40 &rarr; 380 RPS (Open-Model)</strong></span>
+            <span>Fault Gate: <strong class="num">Exit 99 Caught</strong></span>
+          </div>
+        </div>
+        <button type="button" class="print-btn no-print" onclick="window.print()"><span>&#128424; Print / Save as PDF</span></button>
+      </div>
+      <div class="meta-strip">
+        <div class="meta-strip-left">
+          <span><span class="status-dot" style="background:#10b981;"></span><strong>QA Verification:</strong> 8 of 8 Passed</span>
+          <span><strong>Safety Isolation:</strong> 127.0.0.1 Loopback Only (Zero Public Traffic)</span>
+          <span><strong>Privacy Hygiene:</strong> 0 Tokens / 0 PII Embedded</span>
+        </div>
+        <span class="num">Generated: 2026-12-22 20:08:58 UTC</span>
+      </div>
+    </header>
+
+    <section class="kpi-grid">
+      <div class="card kpi-card">
+        <div class="kpi-top"><span class="kpi-label">Test Scenarios</span><span class="kpi-icon">&#9776;</span></div>
+        <div class="kpi-value num">8</div>
+        <div class="kpi-foot"><span class="mini-pill">4 Spike &middot; 2 BP &middot; 2 Fault</span><span class="kpi-hint">Suite 3</span></div>
+      </div>
+      <div class="card kpi-card emerald">
+        <div class="kpi-top"><span class="kpi-label">QA Gate Rate</span><span class="kpi-icon">&#10004;</span></div>
+        <div class="kpi-value num">100%</div>
+        <div class="kpi-foot"><span class="mini-pill">8/8 Verified</span><span class="kpi-hint">0 crashes</span></div>
+      </div>
+      <div class="card kpi-card indigo">
+        <div class="kpi-top"><span class="kpi-label">Total Requests</span><span class="kpi-icon">&#9889;</span></div>
+        <div class="kpi-value num">38,971</div>
+        <div class="kpi-foot"><span class="mini-pill">Spike 411 / BP 151</span><span class="kpi-hint">req/s avg</span></div>
+      </div>
+      <div class="card kpi-card teal">
+        <div class="kpi-top"><span class="kpi-label">Capacity 503 Shed</span><span class="kpi-icon">&#128200;</span></div>
+        <div class="kpi-value num">6,178</div>
+        <div class="kpi-foot"><span class="mini-pill">Cool 77ms</span><span class="kpi-hint">0% 500 crash</span></div>
+      </div>
+      <div class="card kpi-card amber">
+        <div class="kpi-top"><span class="kpi-label">Fault Gate Proof</span><span class="kpi-icon">&#128737;</span></div>
+        <div class="kpi-value num">Exit 99</div>
+        <div class="kpi-foot"><span class="mini-pill">Heap +37.8 MB</span><span class="kpi-hint">Caught live</span></div>
+      </div>
+    </section>
+
+    <section class="charts-grid">
+      <div class="card panel">
+        <div class="panel-head">
+          <div><h2>QA Verification Pass / Fail</h2><div class="panel-sub">Spike recovery, open-model capacity &amp; fault detection proofs</div></div>
+          <span class="tag-pill">100%</span>
+        </div>
+        <div class="donut-wrap">
+          <svg width="196" height="196" viewBox="0 0 196 196">
+            <circle cx="98" cy="98" r="72" fill="none" stroke="rgba(244,63,94,.22)" stroke-width="22" />
+            <circle cx="98" cy="98" r="72" fill="none" stroke="#10b981" stroke-width="22" stroke-dasharray="452.39 452.39" transform="rotate(-90 98 98)" />
+            <text x="98" y="94" text-anchor="middle" fill="#f1f5f9" font-size="28" font-weight="800">100%</text>
+            <text x="98" y="116" text-anchor="middle" fill="#94a3b8" font-size="12" font-weight="700">8/8 PASSED</text>
+          </svg>
+          <div class="legend">
+            <span class="legend-item"><span class="dot" style="background:#10b981;"></span>Passed (8)</span>
+            <span class="legend-item"><span class="dot" style="background:#f43f5e;"></span>Failed (0)</span>
+          </div>
+        </div>
+      </div>
+      <div class="card panel">
+        <div class="panel-head">
+          <div><h2>p95 Latency Across Scenarios (TC-01 &rarr; TC-08)</h2><div class="panel-sub">Spike (blue, 150 VUs), Open-Model Breakpoint (teal, 40&ndash;380 RPS) &amp; Fault Injection (amber/violet)</div></div>
+          <span class="tag-pill">Measured p95</span>
+        </div>
+        <div class="bar-list">
+          <div class="bar-row">
+            <div class="bar-label" title="TC-01: 15x Sudden Spike (10 -&gt; 150 VUs) — Config Bootstrap Surge Survival">
+              <span class="bar-tc">TC-01</span>
+              <span>Spike · GET /api/config</span>
+            </div>
+            <div class="bar-track"><div class="bar-fill pass-0" style="width:5.0%;"></div></div>
+            <div class="bar-val num">15.8 ms</div>
+          </div>
+          <div class="bar-row">
+            <div class="bar-label" title="TC-02: 15x Sudden Spike (10 -&gt; 150 VUs) — Read Feed Burst Absorption">
+              <span class="bar-tc">TC-02</span>
+              <span>Spike · GET /api/quotes</span>
+            </div>
+            <div class="bar-track"><div class="bar-fill pass-0" style="width:5.0%;"></div></div>
+            <div class="bar-val num">17.7 ms</div>
+          </div>
+          <div class="bar-row">
+            <div class="bar-label" title="TC-03: 15x Sudden Spike (10 -&gt; 150 VUs) — Write Correlation &amp; Post-Spike Recovery">
+              <span class="bar-tc">TC-03</span>
+              <span>Spike · POST /api/pizza</span>
+            </div>
+            <div class="bar-track"><div class="bar-fill pass-0" style="width:5.0%;"></div></div>
+            <div class="bar-val num">28.7 ms</div>
+          </div>
+          <div class="bar-row">
+            <div class="bar-label" title="TC-04: 15x Sudden Spike (10 -&gt; 150 VUs) — Fail-Closed 401 Auth Guard Under Shock">
+              <span class="bar-tc">TC-04</span>
+              <span>Spike · GET /api/tools (401)</span>
+            </div>
+            <div class="bar-track"><div class="bar-fill pass-0" style="width:5.0%;"></div></div>
+            <div class="bar-val num">14.1 ms</div>
+          </div>
+          <div class="bar-row">
+            <div class="bar-label" title="TC-05: Open-Model Breakpoint (ramping-arrival-rate) — Sustainable Capacity Tier (40-100 RPS)">
+              <span class="bar-tc">TC-05</span>
+              <span>Breakpoint · Sustainable RPS</span>
+            </div>
+            <div class="bar-track"><div class="bar-fill pass-1" style="width:10.4%;"></div></div>
+            <div class="bar-val num">72.2 ms</div>
+          </div>
+          <div class="bar-row">
+            <div class="bar-label" title="TC-06: Open-Model Breakpoint (180 -&gt; 380 RPS) — Saturation Knee, Graceful 503 &amp; Cooldown">
+              <span class="bar-tc">TC-06</span>
+              <span>Breakpoint · Saturation Knee</span>
+            </div>
+            <div class="bar-track"><div class="bar-fill pass-1" style="width:100.0%;"></div></div>
+            <div class="bar-val num">696.2 ms</div>
+          </div>
+          <div class="bar-row">
+            <div class="bar-label" title="TC-07: Fault Injection Proof — Injected DB Latency Regression Caught by k6 SLA Gate (Exit 99)">
+              <span class="bar-tc">TC-07</span>
+              <span>Fault Proof · DB Slowdown</span>
+            </div>
+            <div class="bar-track"><div class="bar-fill pass-2" style="width:49.6%;"></div></div>
+            <div class="bar-val num">345.3 ms</div>
+          </div>
+          <div class="bar-row">
+            <div class="bar-label" title="TC-08: Fault Injection Proof — Injected Unbounded Heap Leak Caught by Server Telemetry">
+              <span class="bar-tc">TC-08</span>
+              <span>Fault Proof · Memory Leak</span>
+            </div>
+            <div class="bar-track"><div class="bar-fill pass-2" style="width:47.5%;"></div></div>
+            <div class="bar-val num">330.5 ms</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="api-grid">
+      <div class="card api-card">
+        <div class="api-card-head">
+          <span class="api-name">1. Spike &amp; Recovery (10 &rarr; 150 &rarr; 10 VUs)</span>
+          <span class="status-pill passed">100% Checks</span>
+        </div>
+        <div class="api-url mono">Closed-Model &bull; Wall: 61.0s &bull; k6 RAM: 142.6 MB &bull; Peak Active: 59 reqs</div>
+        <div class="progress-track"><div class="progress-fill" style="width:100.0%;"></div></div>
+        <div class="api-stats num">
+          <span>24,900 reqs (410.9 req/s) &bull; 0.0% err</span>
+          <span>Base 31ms &rarr; Burst 22ms &rarr; Rec 30ms</span>
+        </div>
+      </div>
+      <div class="card api-card teal">
+        <div class="api-card-head">
+          <span class="api-name">2. Open-Model Breakpoint (40 &rarr; 380 RPS)</span>
+          <span class="status-pill passed">Knee Mapped</span>
+        </div>
+        <div class="api-url mono">ramping-arrival-rate &bull; Wall: 72.5s &bull; Peak Active: 37 &bull; Graceful 503: 6,178</div>
+        <div class="progress-track"><div class="progress-fill" style="width:100%;"></div></div>
+        <div class="api-stats num">
+          <span>10,879 reqs (151.0 req/s avg) &bull; 0% crashes</span>
+          <span>40 RPS 76ms &rarr; Overload 696ms</span>
+        </div>
+      </div>
+      <div class="card api-card amber">
+        <div class="api-card-head">
+          <span class="api-name">3. Controlled Fault Injection (DB + Leak)</span>
+          <span class="status-pill passed">Gate Exit 99</span>
+        </div>
+        <div class="api-url mono">mode=defect (25 VUs) &bull; Wall: 31.4s &bull; Leaked Objects: 798</div>
+        <div class="progress-track"><div class="progress-fill amber" style="width:100%;"></div></div>
+        <div class="api-stats num">
+          <span>POST /api/pizza p95: 345.3ms (SLA &lt; 200ms)</span>
+          <span>Heap: 6.3 &rarr; 44.1 MB (+37.8 MB)</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="echarts-grid">
+      <div class="card panel">
+        <div class="panel-head">
+          <div><h2>Spike Test Phase Latency &amp; Recovery</h2><div class="panel-sub">Compares Baseline (10 VUs), Sudden 15x Burst (150 VUs), and Recovery (10 VUs) latency (ms)</div></div>
+          <span class="tag-pill">Closed-Model</span>
+        </div>
+        <div id="spikePhaseChart" class="chart-box"></div>
+      </div>
+      <div class="card panel">
+        <div class="panel-head">
+          <div><h2>Open-Model Breakpoint Curve (RPS vs Latency &amp; 503)</h2><div class="panel-sub">Arrival-rate saturation curve pinpointing sustainable capacity vs overload knee</div></div>
+          <span class="tag-pill">ramping-arrival-rate</span>
+        </div>
+        <div id="breakpointCurveChart" class="chart-box"></div>
+      </div>
+    </section>
+
+    <section class="echarts-grid">
+      <div class="card panel">
+        <div class="panel-head">
+          <div><h2>Fault Proof 1: Healthy vs Injected DB Regression</h2><div class="panel-sub">POST /api/pizza latency percentiles proving k6's 200ms SLA gate catches slow queries (exit 99)</div></div>
+          <span class="tag-pill">Exit 99 Caught</span>
+        </div>
+        <div id="faultLatencyChart" class="chart-box" style="height:290px;"></div>
+      </div>
+      <div class="card panel">
+        <div class="panel-head">
+          <div><h2>Fault Proof 2: Live Memory Leak Detection</h2><div class="panel-sub">Node.js V8 Heap &amp; RSS climbing under defect mode vs flat healthy Spike baseline (MB)</div></div>
+          <span class="tag-pill">+37.8 MB Leak</span>
+        </div>
+        <div id="faultMemoryChart" class="chart-box" style="height:290px;"></div>
+      </div>
+    </section>
+
+    <section class="toolbar">
+      <h2>Detailed Test Case Verification (8 Spike, Breakpoint &amp; Fault-Gate Scenarios)</h2>
+      <div class="filter-group no-print">
+        <button class="filter-btn active" onclick="filterTests('all', this)">All (8)</button>
+        <button class="filter-btn" onclick="filterTests('passed', this)">Passed (8)</button>
+        <button class="filter-btn" onclick="filterTests('failed', this)">Failed (0)</button>
+        <button class="filter-btn" onclick="filterTests('spike', this)">Spike Test (4)</button>
+        <button class="filter-btn" onclick="filterTests('breakpoint', this)">Breakpoint (2)</button>
+        <button class="filter-btn" onclick="filterTests('defect', this)">Fault Proof (2)</button>
+        <button class="filter-btn" onclick="filterTests('negative', this)">Security 401 (1)</button>
+      </div>
+    </section>
+
+    <section class="test-list">
+      <article class="card test-card passed open" data-status="passed" data-suite="spike" data-category="positive">
+        <div class="test-summary" onclick="this.parentElement.classList.toggle('open')">
+          <div class="test-left">
+            <span class="tc-id">TC-01</span>
+            <span class="method-pill method-GET">GET</span>
+            <span class="api-tag">Spike Test</span>
+            <span class="test-title">15x Sudden Spike (10 -&gt; 150 VUs) — Config Bootstrap Surge Survival</span>
+          </div>
+          <div class="test-right">
+            <span class="dur-pill num">p95: 15.8 ms</span>
+            <span class="status-pill passed">PASSED</span>
+            <span class="chevron no-print">&#9660;</span>
+          </div>
+        </div>
+        <div class="test-details">
+          <div class="detail-grid">
+            <div class="info-box"><div class="lbl">Test Profile &amp; Model</div><div class="val">Spike · 10 -&gt; 150 -&gt; 10 VUs</div></div>
+            <div class="info-box"><div class="lbl">Local Target Endpoint</div><div class="val mono">GET http://127.0.0.1:8787/api/config</div></div>
+            <div class="info-box"><div class="lbl">Expected &rarr; Observed Gate</div><div class="val mono" style="color:#34d399;">200 OK &amp; p95 &lt; 400ms -&gt; p95 15.8ms (6,225 reqs)</div></div>
+            <div class="info-box"><div class="lbl">Avg / p95 Latency</div><div class="val mono num">9.6 ms / 15.8 ms</div></div>
+          </div>
+          <div class="callout-grid">
+            <div class="callout blue"><div class="callout-title">What This Test Checks</div><div>Hits GET /api/config across an abrupt 5-second vertical ramp from 10 to 150 VUs, asserting zero socket resets and valid JSON schema on every response.</div></div>
+            <div class="callout teal"><div class="callout-title">Why It Matters</div><div>Flash sales, push notifications, and viral traffic surges hit bootstrap endpoints first; confirming zero dropped connections prevents immediate app-launch outages.</div></div>
+          </div>
+          <div class="assertions-title">Verified Assertions (4)</div>
+          <ul class="assertions"><li class="ok"><span class="chk">&#10004;</span><span>config status is 200: 6,225/6,225 passed</span></li><li class="ok"><span class="chk">&#10004;</span><span>config valid JSON payload: 6,225/6,225 passed</span></li><li class="ok"><span class="chk">&#10004;</span><span>config target matches local-quickpizza: 6,225/6,225 passed</span></li><li class="ok"><span class="chk">&#10004;</span><span>Spike SLA p95 15.8 ms &lt; 400 ms threshold</span></li></ul>
+          <div class="code-grid">
+            <div><div class="code-lbl">k6 15x Spike Schedule (Sanitized)</div><pre>stages: [
+  { duration: &#x27;10s&#x27;, target: 10 },  // Baseline
+  { duration: &#x27;5s&#x27;,  target: 150 }, // Sudden 15x spike
+  { duration: &#x27;20s&#x27;, target: 150 }, // Burst hold
+  { duration: &#x27;5s&#x27;,  target: 10 },  // Abrupt drop
+  { duration: &#x27;15s&#x27;, target: 10 },  // Recovery check
+]</pre></div>
+            <div><div class="code-lbl">Sanitized Aggregated Metrics (JSON &mdash; 0 Tokens / 0 PII)</div><pre>{
+  &quot;count&quot;: 6225,
+  &quot;min&quot;: 3.0,
+  &quot;avg&quot;: 9.6,
+  &quot;med&quot;: 8.9,
+  &quot;p90&quot;: 14.1,
+  &quot;p95&quot;: 15.8,
+  &quot;p99&quot;: 22.6,
+  &quot;max&quot;: 103.8
+}</pre></div>
+          </div>
+        </div>
+      </article>
+      <article class="card test-card passed open" data-status="passed" data-suite="spike" data-category="positive">
+        <div class="test-summary" onclick="this.parentElement.classList.toggle('open')">
+          <div class="test-left">
+            <span class="tc-id">TC-02</span>
+            <span class="method-pill method-GET">GET</span>
+            <span class="api-tag">Spike Test</span>
+            <span class="test-title">15x Sudden Spike (10 -&gt; 150 VUs) — Read Feed Burst Absorption</span>
+          </div>
+          <div class="test-right">
+            <span class="dur-pill num">p95: 17.7 ms</span>
+            <span class="status-pill passed">PASSED</span>
+            <span class="chevron no-print">&#9660;</span>
+          </div>
+        </div>
+        <div class="test-details">
+          <div class="detail-grid">
+            <div class="info-box"><div class="lbl">Test Profile &amp; Model</div><div class="val">Spike · 10 -&gt; 150 -&gt; 10 VUs</div></div>
+            <div class="info-box"><div class="lbl">Local Target Endpoint</div><div class="val mono">GET http://127.0.0.1:8787/api/quotes</div></div>
+            <div class="info-box"><div class="lbl">Expected &rarr; Observed Gate</div><div class="val mono" style="color:#34d399;">200 OK &amp; p95 &lt; 400ms -&gt; p95 17.7ms (6,225 reqs)</div></div>
+            <div class="info-box"><div class="lbl">Avg / p95 Latency</div><div class="val mono num">11.9 ms / 17.7 ms</div></div>
+          </div>
+          <div class="callout-grid">
+            <div class="callout blue"><div class="callout-title">What This Test Checks</div><div>Validates concurrent read throughput and JSON array integrity during a sudden 150-VU surge with 0% HTTP errors.</div></div>
+            <div class="callout teal"><div class="callout-title">Why It Matters</div><div>Verifies read-heavy endpoints absorb instantaneous queue bursts cleanly without cascading timeout retries.</div></div>
+          </div>
+          <div class="assertions-title">Verified Assertions (3)</div>
+          <ul class="assertions"><li class="ok"><span class="chk">&#10004;</span><span>quotes status is 200: 6,225/6,225 passed</span></li><li class="ok"><span class="chk">&#10004;</span><span>quotes array populated: 6,225/6,225 passed</span></li><li class="ok"><span class="chk">&#10004;</span><span>Spike SLA p95 17.7 ms &lt; 400 ms threshold</span></li></ul>
+          <div class="code-grid">
+            <div><div class="code-lbl">k6 Spike Read Assertion</div><pre>const { res, body } = client.getQuotes();
+quotesDuration.add(res.timings.duration);
+recordSpikePhase(res.timings.duration);
+check(res, { &#x27;quotes status is 200&#x27;: (r) =&gt; r.status === 200 });</pre></div>
+            <div><div class="code-lbl">Sanitized Aggregated Metrics (JSON &mdash; 0 Tokens / 0 PII)</div><pre>{
+  &quot;count&quot;: 6225,
+  &quot;min&quot;: 4.7,
+  &quot;avg&quot;: 11.9,
+  &quot;med&quot;: 11.4,
+  &quot;p90&quot;: 16.0,
+  &quot;p95&quot;: 17.7,
+  &quot;p99&quot;: 25.2,
+  &quot;max&quot;: 92.9
+}</pre></div>
+          </div>
+        </div>
+      </article>
+      <article class="card test-card passed" data-status="passed" data-suite="spike" data-category="positive">
+        <div class="test-summary" onclick="this.parentElement.classList.toggle('open')">
+          <div class="test-left">
+            <span class="tc-id">TC-03</span>
+            <span class="method-pill method-POST">POST</span>
+            <span class="api-tag">Spike Test</span>
+            <span class="test-title">15x Sudden Spike (10 -&gt; 150 VUs) — Write Correlation &amp; Post-Spike Recovery</span>
+          </div>
+          <div class="test-right">
+            <span class="dur-pill num">p95: 28.7 ms</span>
+            <span class="status-pill passed">PASSED</span>
+            <span class="chevron no-print">&#9660;</span>
+          </div>
+        </div>
+        <div class="test-details">
+          <div class="detail-grid">
+            <div class="info-box"><div class="lbl">Test Profile &amp; Model</div><div class="val">Spike · 150 VUs + Recovery</div></div>
+            <div class="info-box"><div class="lbl">Local Target Endpoint</div><div class="val mono">POST http://127.0.0.1:8787/api/pizza</div></div>
+            <div class="info-box"><div class="lbl">Expected &rarr; Observed Gate</div><div class="val mono" style="color:#34d399;">Recovery &lt; 150ms -&gt; burst 22.2ms -&gt; rec 30.4ms</div></div>
+            <div class="info-box"><div class="lbl">Avg / p95 Latency</div><div class="val mono num">19.8 ms / 28.7 ms</div></div>
+          </div>
+          <div class="callout-grid">
+            <div class="callout blue"><div class="callout-title">What This Test Checks</div><div>Executes parameterized POST creations through the 15x shockwave, verifies 100% pizza.id correlation, and proves latency returns to baseline once VUs drop back to 10.</div></div>
+            <div class="callout teal"><div class="callout-title">Why It Matters</div><div>Many systems survive the spike itself but get stuck in degraded thread/queue state afterward; explicit post-spike recovery checks prevent silent tail-latency regressions.</div></div>
+          </div>
+          <div class="assertions-title">Verified Assertions (6)</div>
+          <ul class="assertions"><li class="ok"><span class="chk">&#10004;</span><span>pizza status is 200: 6,225/6,225 passed</span></li><li class="ok"><span class="chk">&#10004;</span><span>pizza correlated id &gt; 0: 6,225/6,225 passed</span></li><li class="ok"><span class="chk">&#10004;</span><span>pizza ingredients populated: 6,225/6,225 passed</span></li><li class="ok"><span class="chk">&#10004;</span><span>pizza vegetarian constraint honored: 6,225/6,225 passed</span></li><li class="ok"><span class="chk">&#10004;</span><span>Spike SLA p95 28.7 ms &lt; 500 ms threshold</span></li><li class="ok"><span class="chk">&#10004;</span><span>Post-spike recovery verified: baseline 30.7 ms -&gt; 150-VU burst 22.2 ms -&gt; recovery 30.4 ms (&lt; 150 ms SLA)</span></li></ul>
+          <div class="code-grid">
+            <div><div class="code-lbl">k6 Spike Write + Phase Telemetry</div><pre>const { res, body } = client.createPizza(profile);
+pizzaDuration.add(res.timings.duration);
+recordSpikePhase(res.timings.duration); // baseline -&gt; 150-VU burst -&gt; 10-VU recovery
+correlationSuccess.add(Boolean(body &amp;&amp; body.pizza &amp;&amp; body.pizza.id &gt; 0));</pre></div>
+            <div><div class="code-lbl">Sanitized Aggregated Metrics (JSON &mdash; 0 Tokens / 0 PII)</div><pre>{
+  &quot;count&quot;: 6225,
+  &quot;min&quot;: 11.2,
+  &quot;avg&quot;: 19.8,
+  &quot;med&quot;: 19.2,
+  &quot;p90&quot;: 25.1,
+  &quot;p95&quot;: 28.7,
+  &quot;p99&quot;: 33.7,
+  &quot;max&quot;: 108.2,
+  &quot;pizzas_correlated_total&quot;: 6225,
+  &quot;phase_baseline_p95_ms&quot;: 30.7,
+  &quot;phase_burst_p95_ms&quot;: 22.2,
+  &quot;phase_recovery_p95_ms&quot;: 30.4
+}</pre></div>
+          </div>
+        </div>
+      </article>
+      <article class="card test-card passed" data-status="passed" data-suite="spike" data-category="negative">
+        <div class="test-summary" onclick="this.parentElement.classList.toggle('open')">
+          <div class="test-left">
+            <span class="tc-id">TC-04</span>
+            <span class="method-pill method-NEG">AUTH-401</span>
+            <span class="api-tag">Spike Test</span>
+            <span class="test-title">15x Sudden Spike (10 -&gt; 150 VUs) — Fail-Closed 401 Auth Guard Under Shock</span>
+          </div>
+          <div class="test-right">
+            <span class="dur-pill num">p95: 14.1 ms</span>
+            <span class="status-pill passed">PASSED</span>
+            <span class="chevron no-print">&#9660;</span>
+          </div>
+        </div>
+        <div class="test-details">
+          <div class="detail-grid">
+            <div class="info-box"><div class="lbl">Test Profile &amp; Model</div><div class="val">Spike · 10 -&gt; 150 -&gt; 10 VUs</div></div>
+            <div class="info-box"><div class="lbl">Local Target Endpoint</div><div class="val mono">GET http://127.0.0.1:8787/api/tools (No Auth Header)</div></div>
+            <div class="info-box"><div class="lbl">Expected &rarr; Observed Gate</div><div class="val mono" style="color:#34d399;">Strict 401 &amp; p95 &lt; 350ms -&gt; p95 14.1ms (6,225 reqs)</div></div>
+            <div class="info-box"><div class="lbl">Avg / p95 Latency</div><div class="val mono num">6.7 ms / 14.1 ms</div></div>
+          </div>
+          <div class="callout-grid">
+            <div class="callout blue"><div class="callout-title">What This Test Checks</div><div>Probes protected /api/tools without credentials across the 15x traffic burst using k6 expectedStatuses(401) to prove auth rejects fast and never fails open.</div></div>
+            <div class="callout teal"><div class="callout-title">Why It Matters</div><div>During credential-stuffing or traffic spikes, authentication gates must stay fast and deterministic without starving healthy authenticated traffic.</div></div>
+          </div>
+          <div class="assertions-title">Verified Assertions (3)</div>
+          <ul class="assertions"><li class="ok"><span class="chk">&#10004;</span><span>unauth status strictly 401: 6,225/6,225 passed</span></li><li class="ok"><span class="chk">&#10004;</span><span>unauth error message matches: 6,225/6,225 passed</span></li><li class="ok"><span class="chk">&#10004;</span><span>Spike SLA p95 14.1 ms &lt; 350 ms threshold</span></li></ul>
+          <div class="code-grid">
+            <div><div class="code-lbl">k6 Spike Auth Guard</div><pre>const { res, body } = client.getToolsUnauthorized();
+check(res, {
+  &#x27;unauth status strictly 401&#x27;: (r) =&gt; r.status === 401,
+  &#x27;unauth error message matches&#x27;: () =&gt; body &amp;&amp; body.error === &#x27;authentication failed&#x27;,
+});</pre></div>
+            <div><div class="code-lbl">Sanitized Aggregated Metrics (JSON &mdash; 0 Tokens / 0 PII)</div><pre>{
+  &quot;count&quot;: 6225,
+  &quot;min&quot;: 0.0,
+  &quot;avg&quot;: 6.7,
+  &quot;med&quot;: 5.8,
+  &quot;p90&quot;: 11.0,
+  &quot;p95&quot;: 14.1,
+  &quot;p99&quot;: 18.6,
+  &quot;max&quot;: 64.7
+}</pre></div>
+          </div>
+        </div>
+      </article>
+      <article class="card test-card passed" data-status="passed" data-suite="breakpoint" data-category="positive">
+        <div class="test-summary" onclick="this.parentElement.classList.toggle('open')">
+          <div class="test-left">
+            <span class="tc-id">TC-05</span>
+            <span class="method-pill method-OPEN">RPS-OPEN</span>
+            <span class="api-tag">Breakpoint (Open-Model)</span>
+            <span class="test-title">Open-Model Breakpoint (ramping-arrival-rate) — Sustainable Capacity Tier (40-100 RPS)</span>
+          </div>
+          <div class="test-right">
+            <span class="dur-pill num">p95: 72.2 ms</span>
+            <span class="status-pill passed">PASSED</span>
+            <span class="chevron no-print">&#9660;</span>
+          </div>
+        </div>
+        <div class="test-details">
+          <div class="detail-grid">
+            <div class="info-box"><div class="lbl">Test Profile &amp; Model</div><div class="val">Open-Model · 40 -&gt; 100 req/s</div></div>
+            <div class="info-box"><div class="lbl">Local Target Endpoint</div><div class="val mono">Weighted 4-Route Mix @ 127.0.0.1:8787 (mode=capacity)</div></div>
+            <div class="info-box"><div class="lbl">Expected &rarr; Observed Gate</div><div class="val mono" style="color:#34d399;">0% err &amp; p95 &lt; 180ms -&gt; Low 75.6ms / Mid 72.2ms</div></div>
+            <div class="info-box"><div class="lbl">Avg / p95 Latency</div><div class="val mono num">59.6 ms / 72.2 ms</div></div>
+          </div>
+          <div class="callout-grid">
+            <div class="callout blue"><div class="callout-title">What This Test Checks</div><div>Uses k6&#x27;s open-model ramping-arrival-rate executor (eliminating coordinated omission) to verify flat latency and 0% errors across the 40-100 req/s sustainable operating zone.</div></div>
+            <div class="callout teal"><div class="callout-title">Why It Matters</div><div>Closed-model VU tests hide latency spikes because slow responses reduce request rate; open-model arrival-rate testing proves true real-world RPS capacity.</div></div>
+          </div>
+          <div class="assertions-title">Verified Assertions (3)</div>
+          <ul class="assertions"><li class="ok"><span class="chk">&#10004;</span><span>Low tier (40 RPS): p95 75.6 ms &lt; 150 ms, error rate 0.0% (397 reqs)</span></li><li class="ok"><span class="chk">&#10004;</span><span>Mid tier (40-&gt;100 RPS): p95 72.2 ms &lt; 180 ms, error rate 0.0% (836 reqs)</span></li><li class="ok"><span class="chk">&#10004;</span><span>Zero uncontrolled server crashes (non-503 5xx rate = 0.0%)</span></li></ul>
+          <div class="code-grid">
+            <div><div class="code-lbl">k6 Open-Model Executor (ramping-arrival-rate)</div><pre>open_model_breakpoint: {
+  executor: &#x27;ramping-arrival-rate&#x27;,
+  startRate: 40, timeUnit: &#x27;1s&#x27;,
+  preAllocatedVUs: 80, maxVUs: 260,
+  stages: [{ duration: &#x27;10s&#x27;, target: 40 }, { duration: &#x27;12s&#x27;, target: 100 }, ... { duration: &#x27;12s&#x27;, target: 380 }],
+}</pre></div>
+            <div><div class="code-lbl">Sanitized Aggregated Metrics (JSON &mdash; 0 Tokens / 0 PII)</div><pre>{
+  &quot;tier_low_40rps&quot;: {
+    &quot;metric&quot;: {
+      &quot;count&quot;: 397,
+      &quot;min&quot;: 43.3,
+      &quot;avg&quot;: 60.4,
+      &quot;med&quot;: 60.7,
+      &quot;p90&quot;: 73.9,
+      &quot;p95&quot;: 75.6,
+      &quot;p99&quot;: 76.9,
+      &quot;max&quot;: 77.6
+    },
+    &quot;err_pct&quot;: 0.0
+  },
+  &quot;tier_mid_100rps&quot;: {
+    &quot;metric&quot;: {
+      &quot;count&quot;: 836,
+      &quot;min&quot;: 42.7,
+      &quot;avg&quot;: 59.6,
+      &quot;med&quot;: 59.1,
+      &quot;p90&quot;: 69.3,
+      &quot;p95&quot;: 72.2,
+      &quot;p99&quot;: 77.9,
+      &quot;max&quot;: 138.5
+    },
+    &quot;err_pct&quot;: 0.0
+  },
+  &quot;overall_achieved_rps&quot;: 151.03
+}</pre></div>
+          </div>
+        </div>
+      </article>
+      <article class="card test-card passed" data-status="passed" data-suite="breakpoint" data-category="positive">
+        <div class="test-summary" onclick="this.parentElement.classList.toggle('open')">
+          <div class="test-left">
+            <span class="tc-id">TC-06</span>
+            <span class="method-pill method-OPEN">CAPACITY</span>
+            <span class="api-tag">Breakpoint (Open-Model)</span>
+            <span class="test-title">Open-Model Breakpoint (180 -&gt; 380 RPS) — Saturation Knee, Graceful 503 &amp; Cooldown</span>
+          </div>
+          <div class="test-right">
+            <span class="dur-pill num">p95: 696.2 ms</span>
+            <span class="status-pill passed">PASSED</span>
+            <span class="chevron no-print">&#9660;</span>
+          </div>
+        </div>
+        <div class="test-details">
+          <div class="detail-grid">
+            <div class="info-box"><div class="lbl">Test Profile &amp; Model</div><div class="val">Open-Model · 180 -&gt; 380 -&gt; 40 req/s</div></div>
+            <div class="info-box"><div class="lbl">Local Target Endpoint</div><div class="val mono">Weighted 4-Route Mix @ 127.0.0.1:8787 (Pool Soft=9, Hard=36)</div></div>
+            <div class="info-box"><div class="lbl">Expected &rarr; Observed Gate</div><div class="val mono" style="color:#34d399;">Knee + Graceful 503 + Cooldown &lt; 200ms -&gt; 6,178 x 503, Cool 76.7ms</div></div>
+            <div class="info-box"><div class="lbl">Avg / p95 Latency</div><div class="val mono num">128.3 ms / 696.2 ms</div></div>
+          </div>
+          <div class="callout-grid">
+            <div class="callout blue"><div class="callout-title">What This Test Checks</div><div>Pushes arrival rate from 180 to 380 req/s beyond the finite worker pool to measure the exact saturation knee, verify graceful HTTP 503 load-shedding (0 crashes), and confirm cooldown recovery at 40 req/s.</div></div>
+            <div class="callout teal"><div class="callout-title">Why It Matters</div><div>Capacity engineering requires knowing your exact breaking point BEFORE production does — and proving the server sheds excess load gracefully via 503 rather than crashing with OOM/500.</div></div>
+          </div>
+          <div class="assertions-title">Verified Assertions (3)</div>
+          <ul class="assertions"><li class="ok"><span class="chk">&#10004;</span><span>Saturation breakpoint cleanly identified: High tier p95 683.7 ms -&gt; Overload p95 696.2 ms (6,178 graceful HTTP 503 load-shed responses)</span></li><li class="ok"><span class="chk">&#10004;</span><span>Zero crashes or unhandled timeouts during overload (unexpected 5xx = 0.0%)</span></li><li class="ok"><span class="chk">&#10004;</span><span>Post-breakpoint cooldown recovery verified at 40 RPS: p95 76.7 ms &lt; 200 ms SLA</span></li></ul>
+          <div class="code-grid">
+            <div><div class="code-lbl">Server Graceful 503 Load-Shedding Guard</div><pre>// local_target/server.js (mode === &#x27;capacity&#x27;)
+if (serverMode === &#x27;capacity&#x27; &amp;&amp; activeRequests &gt; CAPACITY_HARD_LIMIT) {
+  state.capacity503Count += 1;
+  finish(503, { error: &#x27;capacity saturated — worker pool exhausted&#x27; });
+  return;
+}</pre></div>
+            <div><div class="code-lbl">Sanitized Aggregated Metrics (JSON &mdash; 0 Tokens / 0 PII)</div><pre>{
+  &quot;tier_high_180rps&quot;: {
+    &quot;metric&quot;: {
+      &quot;count&quot;: 1650,
+      &quot;min&quot;: 0.0,
+      &quot;avg&quot;: 151.3,
+      &quot;med&quot;: 55.9,
+      &quot;p90&quot;: 488.8,
+      &quot;p95&quot;: 683.7,
+      &quot;p99&quot;: 711.7,
+      &quot;max&quot;: 719.6
+    },
+    &quot;err_pct&quot;: 33.27
+  },
+  &quot;tier_overload_280_380rps&quot;: {
+    &quot;metric&quot;: {
+      &quot;count&quot;: 6719,
+      &quot;min&quot;: 0.0,
+      &quot;avg&quot;: 128.3,
+      &quot;med&quot;: 0.7,
+      &quot;p90&quot;: 486.8,
+      &quot;p95&quot;: 696.2,
+      &quot;p99&quot;: 711.8,
+      &quot;max&quot;: 781.9
+    },
+    &quot;err_pct&quot;: 75.16
+  },
+  &quot;tier_cooldown_40rps&quot;: {
+    &quot;metric&quot;: {
+      &quot;count&quot;: 322,
+      &quot;min&quot;: 44.4,
+      &quot;avg&quot;: 61.5,
+      &quot;med&quot;: 61.8,
+      &quot;p90&quot;: 74.7,
+      &quot;p95&quot;: 76.7,
+      &quot;p99&quot;: 78.7,
+      &quot;max&quot;: 120.7
+    }
+  },
+  &quot;graceful_503_count&quot;: 6178,
+  &quot;server_peak_concurrency&quot;: 37
+}</pre></div>
+          </div>
+        </div>
+      </article>
+      <article class="card test-card passed" data-status="passed" data-suite="defect" data-category="defect">
+        <div class="test-summary" onclick="this.parentElement.classList.toggle('open')">
+          <div class="test-left">
+            <span class="tc-id">TC-07</span>
+            <span class="method-pill method-FAULT">GATE-99</span>
+            <span class="api-tag">Fault Injection Proof</span>
+            <span class="test-title">Fault Injection Proof — Injected DB Latency Regression Caught by k6 SLA Gate (Exit 99)</span>
+          </div>
+          <div class="test-right">
+            <span class="dur-pill num">p95: 345.3 ms</span>
+            <span class="status-pill passed">PASSED</span>
+            <span class="chevron no-print">&#9660;</span>
+          </div>
+        </div>
+        <div class="test-details">
+          <div class="detail-grid">
+            <div class="info-box"><div class="lbl">Test Profile &amp; Model</div><div class="val">Defect Mode · 25 VUs (slow_db ON)</div></div>
+            <div class="info-box"><div class="lbl">Local Target Endpoint</div><div class="val mono">POST http://127.0.0.1:8787/api/pizza (mode=defect)</div></div>
+            <div class="info-box"><div class="lbl">Expected &rarr; Observed Gate</div><div class="val mono" style="color:#34d399;">Catch breach (p95 &gt; 200ms, exit 99) -&gt; p95 345.3ms, exit 99</div></div>
+            <div class="info-box"><div class="lbl">Avg / p95 Latency</div><div class="val mono num">306.1 ms / 345.3 ms</div></div>
+          </div>
+          <div class="callout-grid">
+            <div class="callout blue"><div class="callout-title">What This Test Checks</div><div>Switches the local target into controlled &#x27;defect&#x27; mode (+240-325ms simulated unindexed DB query) and verifies k6 automatically breaches the 200ms SLA threshold and exits with code 99.</div></div>
+            <div class="callout teal"><div class="callout-title">Why It Matters</div><div>A performance test suite that only ever shows green PASS results might have weak assertions; proving it reliably fails CI (exit code 99) on a real latency regression validates the quality gate itself.</div></div>
+          </div>
+          <div class="assertions-title">Verified Assertions (3)</div>
+          <ul class="assertions"><li class="ok"><span class="chk">&#10004;</span><span>k6 CI gate triggered non-zero threshold exit code: exit_code = 99 (expected 99)</span></li><li class="ok"><span class="chk">&#10004;</span><span>Injected DB latency regression caught: POST /api/pizza p95 jumped to 345.3 ms (SLA threshold &lt; 200 ms)</span></li><li class="ok"><span class="chk">&#10004;</span><span>Functional correctness preserved during slowdown: 8,778 functional checks passed (isolating pure latency regression)</span></li></ul>
+          <div class="code-grid">
+            <div><div class="code-lbl">k6 CI Gate Threshold (Catches Regression -&gt; Exit 99)</div><pre>export const DEFECT_SLA_THRESHOLDS = {
+  http_req_duration: [&#x27;p(95)&lt;250&#x27;],
+  ep_pizza_duration: [&#x27;p(95)&lt;200&#x27;], // Breached by injected DB slowdown -&gt; exit 99!
+};</pre></div>
+            <div><div class="code-lbl">Sanitized Aggregated Metrics (JSON &mdash; 0 Tokens / 0 PII)</div><pre>{
+  &quot;k6_exit_code&quot;: 99,
+  &quot;expected_ci_block_exit_code&quot;: 99,
+  &quot;healthy_spike_pizza_p95_ms&quot;: 28.7,
+  &quot;defect_injected_pizza_p95_ms&quot;: 345.3,
+  &quot;sla_threshold_ms&quot;: 200.0
+}</pre></div>
+          </div>
+        </div>
+      </article>
+      <article class="card test-card passed" data-status="passed" data-suite="defect" data-category="defect">
+        <div class="test-summary" onclick="this.parentElement.classList.toggle('open')">
+          <div class="test-left">
+            <span class="tc-id">TC-08</span>
+            <span class="method-pill method-FAULT">MEM-LEAK</span>
+            <span class="api-tag">Fault Injection Proof</span>
+            <span class="test-title">Fault Injection Proof — Injected Unbounded Heap Leak Caught by Server Telemetry</span>
+          </div>
+          <div class="test-right">
+            <span class="dur-pill num">p95: 330.5 ms</span>
+            <span class="status-pill passed">PASSED</span>
+            <span class="chevron no-print">&#9660;</span>
+          </div>
+        </div>
+        <div class="test-details">
+          <div class="detail-grid">
+            <div class="info-box"><div class="lbl">Test Profile &amp; Model</div><div class="val">Defect Mode · 25 VUs (memory_leak ON)</div></div>
+            <div class="info-box"><div class="lbl">Local Target Endpoint</div><div class="val mono">GET http://127.0.0.1:8787/api/metrics (Live V8 Heap Probe)</div></div>
+            <div class="info-box"><div class="lbl">Expected &rarr; Observed Gate</div><div class="val mono" style="color:#34d399;">Detect leak (&gt;+10 MB) -&gt; Heap 6.3 -&gt; 44.1 MB (+37.8 MB)</div></div>
+            <div class="info-box"><div class="lbl">Avg / p95 Latency</div><div class="val mono num">86.0 ms / 330.5 ms</div></div>
+          </div>
+          <div class="callout-grid">
+            <div class="callout blue"><div class="callout-title">What This Test Checks</div><div>Polls Node.js /api/metrics every 3s while defect mode retains unbounded 40 KB numeric arrays per order, verifying our observability pipeline flags rapid V8 heap growth vs zero leaked objects in normal mode.</div></div>
+            <div class="callout teal"><div class="callout-title">Why It Matters</div><div>Proves our memory telemetry isn&#x27;t static boilerplate — it demonstrably separates healthy bounded ring-buffer behavior from an active production memory leak.</div></div>
+          </div>
+          <div class="assertions-title">Verified Assertions (3)</div>
+          <ul class="assertions"><li class="ok"><span class="chk">&#10004;</span><span>Active V8 heap leak detected: Heap climbed 6.3 MB -&gt; peak 44.1 MB (+37.8 MB, 798 retained objects)</span></li><li class="ok"><span class="chk">&#10004;</span><span>Healthy Spike control run stayed leak-free: 0 leaked objects retained in normal mode</span></li><li class="ok"><span class="chk">&#10004;</span><span>Leak memory automatically released on POST /api/control/mode reset back to normal</span></li></ul>
+          <div class="code-grid">
+            <div><div class="code-lbl">Controlled Memory Leak Telemetry Proof</div><pre>// local_target/server.js (mode === &#x27;defect&#x27;, hard-capped for host safety)
+if (serverMode === &#x27;defect&#x27; &amp;&amp; state.leakedEntries.length &lt; MAX_LEAK_GUARD) {
+  const chunk = new Array(5120);
+  for (let i = 0; i &lt; chunk.length; i += 1) chunk[i] = pizzaId + i * 0.1337;
+  state.leakedEntries.push({ id: pizzaId, ts: Date.now(), payload: chunk });
+}</pre></div>
+            <div><div class="code-lbl">Sanitized Aggregated Metrics (JSON &mdash; 0 Tokens / 0 PII)</div><pre>{
+  &quot;defect_heap_start_mb&quot;: 6.31,
+  &quot;defect_heap_peak_mb&quot;: 44.12,
+  &quot;defect_heap_end_mb&quot;: 44.12,
+  &quot;defect_heap_delta_mb&quot;: 37.81,
+  &quot;defect_leaked_objects&quot;: 798,
+  &quot;healthy_spike_leaked_objects&quot;: 0
+}</pre></div>
+          </div>
+        </div>
+      </article>
+    </section>
+
+    <footer class="card footer">
+      <span>Executed locally with <strong>Grafana k6 (Closed + Open-Model Executors) + Node.js Self-Hosted Target + Python</strong> &bull; Loopback Only (127.0.0.1)</span>
+      <span class="num">Executive Dark Dashboard &bull; Zero Tokens/PII &bull; Print / PDF Ready</span>
+    </footer>
+  </div>
+
+  <script>
+    function filterTests(filter, btn) {
+      document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      document.querySelectorAll('.test-card').forEach(card => {
+        const st = card.getAttribute('data-status');
+        const suite = card.getAttribute('data-suite');
+        const cat = card.getAttribute('data-category');
+        const show = (filter === 'all') || (st === filter) || (suite === filter) || (cat === filter);
+        card.style.display = show ? 'block' : 'none';
+      });
+    }
+
+    const axisStyle = { axisLabel: { color: '#94a3b8', fontSize: 11 }, axisLine: { lineStyle: { color: '#334155' } } };
+    const splitStyle = { splitLine: { lineStyle: { color: 'rgba(51,65,85,.55)' } } };
+
+    const c1 = echarts.init(document.getElementById('spikePhaseChart'));
+    c1.setOption({
+      tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
+      legend: { textStyle: { color: '#cbd5e1', fontSize: 11 }, top: 0 },
+      grid: { left: 26, right: 24, top: 48, bottom: 20, containLabel: true },
+      xAxis: { type: 'category', data: ["Baseline (10 VUs)", "15x Burst (150 VUs)", "Recovery (10 VUs)"], axisLabel: { color: '#cbd5e1', fontSize: 11, interval: 0 }, axisLine: { lineStyle: { color: '#334155' } } },
+      yAxis: Object.assign({ type: 'value', name: 'ms', nameGap: 14, nameTextStyle: { color: '#94a3b8' } }, axisStyle, splitStyle),
+      series: [
+        { name: 'Avg', type: 'bar', data: [17.0, 11.4, 16.5], itemStyle: { color: '#38bdf8', borderRadius: [4, 4, 0, 0] } },
+        { name: 'p95', type: 'bar', data: [30.7, 22.2, 30.4], itemStyle: { color: '#818cf8', borderRadius: [4, 4, 0, 0] } },
+        { name: 'p99', type: 'bar', data: [33.1, 26.9, 32.9], itemStyle: { color: '#f59e0b', borderRadius: [4, 4, 0, 0] } }
+      ]
+    });
+
+    const c2 = echarts.init(document.getElementById('breakpointCurveChart'));
+    c2.setOption({
+      tooltip: { trigger: 'axis' },
+      legend: { textStyle: { color: '#cbd5e1', fontSize: 11 }, top: 0 },
+      grid: { left: 26, right: 26, top: 48, bottom: 22, containLabel: true },
+      xAxis: { type: 'category', data: ["40 RPS\n(Low)", "100 RPS\n(Mid)", "180 RPS\n(Knee)", "280-380 RPS\n(Overload)", "40 RPS\n(Cooldown)"], axisLabel: { color: '#cbd5e1', fontSize: 10, interval: 0 }, axisLine: { lineStyle: { color: '#334155' } } },
+      yAxis: [
+        Object.assign({ type: 'value', name: 'ms', nameGap: 14, nameTextStyle: { color: '#94a3b8' } }, axisStyle, splitStyle),
+        Object.assign({ type: 'value', name: '503 %', nameGap: 14, min: 0, max: 100, nameTextStyle: { color: '#fb7185' } }, { axisLabel: { color: '#fb7185', fontSize: 11 }, axisLine: { lineStyle: { color: '#334155' } }, splitLine: { show: false } })
+      ],
+      series: [
+        { name: 'Avg Latency (ms)', type: 'bar', yAxisIndex: 0, data: [60.4, 59.6, 151.3, 128.3, 61.5], itemStyle: { color: '#38bdf8', borderRadius: [4, 4, 0, 0] } },
+        { name: 'p95 Latency (ms)', type: 'bar', yAxisIndex: 0, data: [75.6, 72.2, 683.7, 696.2, 76.7], itemStyle: { color: '#2dd4bf', borderRadius: [4, 4, 0, 0] } },
+        { name: '503 Shed Rate (%)', type: 'line', yAxisIndex: 1, smooth: true, data: [0.0, 0.0, 33.27, 75.16, 0.0], lineStyle: { color: '#f43f5e', width: 2.6 }, itemStyle: { color: '#f43f5e' } }
+      ]
+    });
+
+    const c3 = echarts.init(document.getElementById('faultLatencyChart'));
+    c3.setOption({
+      tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
+      legend: { textStyle: { color: '#cbd5e1', fontSize: 11 }, top: 0 },
+      grid: { left: 26, right: 24, top: 48, bottom: 20, containLabel: true },
+      xAxis: { type: 'category', data: ["p50", "Avg", "p90", "p95", "p99"], axisLabel: { color: '#cbd5e1', fontSize: 11, interval: 0 }, axisLine: { lineStyle: { color: '#334155' } } },
+      yAxis: Object.assign({ type: 'value', name: 'ms', nameGap: 14, nameTextStyle: { color: '#94a3b8' } }, axisStyle, splitStyle),
+      series: [
+        { name: 'Healthy Spike (ms)', type: 'bar', data: [19.2, 19.8, 25.1, 28.7, 33.7], itemStyle: { color: '#10b981', borderRadius: [4, 4, 0, 0] } },
+        {
+          name: 'Injected DB Slowdown (ms)',
+          type: 'bar',
+          data: [307.2, 306.1, 340.4, 345.3, 350.8],
+          itemStyle: { color: '#f43f5e', borderRadius: [4, 4, 0, 0] },
+          markLine: {
+            symbol: 'none',
+            label: { formatter: 'SLA 200ms', color: '#fbbf24', fontSize: 11 },
+            lineStyle: { color: '#f59e0b', type: 'dashed', width: 2 },
+            data: [{ yAxis: 200 }]
+          }
+        }
+      ]
+    });
+
+    const c4 = echarts.init(document.getElementById('faultMemoryChart'));
+    c4.setOption({
+      tooltip: { trigger: 'axis' },
+      legend: { textStyle: { color: '#cbd5e1', fontSize: 11 }, top: 0 },
+      grid: { left: 26, right: 24, top: 48, bottom: 20, containLabel: true },
+      xAxis: { type: 'category', data: ["0s", "4s", "7s", "10s", "13s", "16s", "19s", "22s", "25s", "29s", "31s"], axisLabel: { color: '#cbd5e1', fontSize: 10 }, axisLine: { lineStyle: { color: '#334155' } } },
+      yAxis: Object.assign({ type: 'value', name: 'MB', nameGap: 14, nameTextStyle: { color: '#94a3b8' } }, axisStyle, splitStyle),
+      series: [
+        { name: 'Defect RSS (MB)', type: 'line', smooth: true, data: [54.66, 58.09, 63.48, 66.73, 77.23, 79.67, 89.0, 100.49, 100.44, 103.91, 105.62], lineStyle: { color: '#f59e0b', width: 2.4 }, itemStyle: { color: '#f59e0b' } },
+        { name: 'Defect Heap Leak (MB)', type: 'line', smooth: true, data: [6.33, 7.79, 11.28, 15.71, 17.99, 24.58, 25.73, 29.66, 36.17, 42.35, 44.12], lineStyle: { color: '#f43f5e', width: 2.6 }, itemStyle: { color: '#f43f5e' }, areaStyle: { color: 'rgba(244,63,94,.16)' } },
+        { name: 'Healthy Spike Avg Heap (MB)', type: 'line', data: [6.82, 6.82, 6.82, 6.82, 6.82, 6.82, 6.82, 6.82, 6.82, 6.82, 6.82], lineStyle: { color: '#10b981', width: 2, type: 'dashed' }, itemStyle: { color: '#10b981' } }
+      ]
+    });
+
+    window.addEventListener('resize', () => { c1.resize(); c2.resize(); c3.resize(); c4.resize(); });
+  </script>
+</body>
+</html>

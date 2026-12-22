@@ -24,22 +24,27 @@ Performance Test/
 │   └── quickpizza_benchmark.jmx        # Apache JMeter 5.6.3 CLI test plan
 ├── k6/
 │   ├── config/
-│   │   ├── profiles.js                 # Public sandbox SLA thresholds & smoke/load profiles
-│   │   └── local_profiles.js           # Local self-hosted Stress (100 VUs) & Soak (30 VUs) profiles
+│   │   ├── profiles.js                   # Public sandbox SLA thresholds & smoke/load profiles
+│   │   ├── local_profiles.js             # Local self-hosted Stress (100 VUs) & Soak (30 VUs) profiles
+│   │   └── spike_breakpoint_profiles.js  # Local Spike (150 VUs), Open-Model Breakpoint & Fault profiles
 │   ├── clients/
-│   │   └── quickpizzaClient.js         # Reusable QuickPizza HTTP endpoint client layer
-│   ├── quickpizza_benchmark.js         # Public sandbox Grafana k6 benchmark runner
-│   └── local_stress_soak.js            # Localhost-only Stress & Soak suite (with loopback safety guard)
+│   │   └── quickpizzaClient.js           # Reusable QuickPizza HTTP endpoint client layer
+│   ├── quickpizza_benchmark.js           # Public sandbox Grafana k6 benchmark runner
+│   ├── local_stress_soak.js              # Localhost-only Stress & Soak suite (with loopback safety guard)
+│   └── local_spike_breakpoint.js         # Localhost-only Spike, Breakpoint (RPS) & Fault-Injection suite
 ├── local_target/
-│   └── server.js                       # Zero-dependency Node.js self-hosted API target (127.0.0.1)
+│   └── server.js                         # Zero-dependency Node.js target (normal, capacity & defect modes)
 ├── reports/
 │   ├── performance_benchmark_report.html # Public k6 vs JMeter Executive Dark HTML dashboard
-│   └── local_stress_soak_report.html     # Local Stress & Soak Executive Dark HTML dashboard
+│   ├── local_stress_soak_report.html     # Local Stress & Soak Executive Dark HTML dashboard
+│   └── local_spike_breakpoint_report.html # Local Spike, Breakpoint & Fault-Injection dashboard
 ├── scripts/
-│   ├── run_benchmarks.ps1              # Runs public k6 + JMeter sequentially & captures peak OS RAM
-│   ├── generate_perf_report.py         # Parses public k6 JSON + JMeter JTL into sanitized HTML report
-│   ├── run_local_stress_soak.ps1       # Launches local target, runs Stress + Soak & captures server RAM
-│   └── generate_stress_soak_report.py  # Generates Stress & Soak Executive Dark HTML report
+│   ├── run_benchmarks.ps1                # Runs public k6 + JMeter sequentially & captures peak OS RAM
+│   ├── generate_perf_report.py           # Parses public k6 JSON + JMeter JTL into sanitized HTML report
+│   ├── run_local_stress_soak.ps1         # Launches local target, runs Stress + Soak & captures server RAM
+│   ├── generate_stress_soak_report.py    # Generates Stress & Soak Executive Dark HTML report
+│   ├── run_local_spike_breakpoint.ps1    # Runs Spike, Open-Model Breakpoint & Fault-Injection Gate Proof
+│   └── generate_spike_breakpoint_report.py # Generates Spike, Breakpoint & Fault-Injection HTML report
 └── .gitignore                          # Excludes raw run outputs (results/, *.jtl, *.json, *.log)
 ```
 
@@ -47,6 +52,12 @@ Performance Test/
 High-concurrency **Stress** and sustained **Soak / Endurance** tests are strictly isolated to a zero-dependency local Node.js API server (`local_target/server.js` bound to `127.0.0.1:8787`) with a hard loopback guard in `k6/local_stress_soak.js` so heavy traffic never touches shared public sandboxes:
 - **Test 1 — Stepped Stress & Recovery (`PROFILE=stress`):** Ramps `20 → 50 → 80 → 100 → 20 → 0 VUs` (~80s) to validate peak concurrency survival, zero unexpected errors, and post-stress latency recovery.
 - **Test 2 — Sustained Soak / Endurance (`PROFILE=soak`):** Holds `30 VUs` steady (default `90s`, extendable via `-SoakSteadySec 1800` for 30-minute+ endurance runs) while polling live Node.js `Heap` & `RSS` telemetry every 10s to verify flat memory and latency drift (`<= 25%`).
+
+## Suite 3: Local Spike, Open-Model Breakpoint & Fault-Injection Proof (`127.0.0.1`)
+Extends local loopback testing with abrupt traffic shock, open-model throughput discovery (`ramping-arrival-rate`), and controlled defect detection:
+- **Test 1 — Sudden 15x Spike & Recovery (`PROFILE=spike`):** Jumps vertically `10 → 150 → 10 VUs` to validate burst survival, 100% JSON correlation, and post-spike latency recovery (`p95 < 150 ms`).
+- **Test 2 — Open-Model Breakpoint Capacity (`PROFILE=breakpoint`, `mode=capacity`):** Ramps arrival rate `40 → 100 → 180 → 280 → 380 → 40 req/s` to locate the exact saturation knee, verify graceful `HTTP 503` load-shedding (`0%` crashes), and confirm cooldown recovery.
+- **Test 3 — Controlled Fault-Injection Gate (`PROFILE=defect`, `mode=defect`):** Injects a simulated unindexed DB query slowdown (`POST /api/pizza` `+240–325 ms`) plus an unbounded V8 heap leak to prove the k6 CI gate reliably exits `99` and server telemetry flags live heap growth.
 
 ## How to Run Locally
 ```powershell
@@ -66,6 +77,13 @@ powershell -ExecutionPolicy Bypass -File .\scripts\run_local_stress_soak.ps1
 
 # 2. Generate the Stress & Soak Executive Dark HTML dashboard
 python .\scripts\generate_stress_soak_report.py
+
+# --- Suite 3: Local Spike (150 VUs), Open-Model Breakpoint (380 RPS) & Fault-Injection Proof ---
+# 1. Auto-start local target, run Spike + Breakpoint + Fault-Injection proofs & capture telemetry
+powershell -ExecutionPolicy Bypass -File .\scripts\run_local_spike_breakpoint.ps1
+
+# 2. Generate the Spike, Breakpoint & Fault-Injection Executive Dark HTML dashboard
+python .\scripts\generate_spike_breakpoint_report.py
 ```
 
 ## Privacy & Security Hygiene

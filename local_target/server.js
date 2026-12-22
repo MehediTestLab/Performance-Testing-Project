@@ -16,6 +16,13 @@ const HOST = '127.0.0.1';
 const PORT = Number(process.env.PORT || 8787);
 const DEMO_TOKEN = process.env.LOCAL_DEMO_TOKEN || 'abcdef0123456789';
 const MAX_RING_SIZE = 500;
+const VALID_MODES = new Set(['normal', 'capacity', 'defect']);
+const INITIAL_MODE = VALID_MODES.has((process.env.SERVER_MODE || 'normal').toLowerCase())
+  ? (process.env.SERVER_MODE || 'normal').toLowerCase()
+  : 'normal';
+const CAPACITY_SOFT_POOL = 9;
+const CAPACITY_HARD_LIMIT = 36;
+const MAX_LEAK_GUARD = 2500;
 
 const QUOTES = [
   'Consistent tail latency beats peak benchmarks every single day.',
@@ -47,13 +54,16 @@ const DOUGHS = ['Thin Crust', 'Artisan Sourdough', 'Neapolitan', 'Whole Wheat'];
 const startedAtMs = Date.now();
 let nextPizzaId = 1000;
 let activeRequests = 0;
+let serverMode = INITIAL_MODE;
 
 function createMetricsState() {
   return {
     totalRequests: 0,
     peakConcurrency: 0,
+    capacity503Count: 0,
     statusCounts: {},
     recentOrders: [],
+    leakedEntries: [],
   };
 }
 
@@ -108,11 +118,26 @@ function readJsonBody(req) {
   });
 }
 
-function computeDelayMs(baseMin, jitter, weight = 1.0) {
+function computeDelayMs(baseMin, jitter, weight = 1.0, endpointKey = 'generic') {
+  if (serverMode === 'capacity') {
+    // Realistic finite worker-pool physics (M/M/c style queuing above CAPACITY_SOFT_POOL)
+    const base = 42 + Math.floor(Math.random() * 24);
+    const excess = Math.max(0, activeRequests - CAPACITY_SOFT_POOL);
+    const queueDelay = Math.min(650, Math.round(excess * 20 * weight));
+    return base + queueDelay;
+  }
+
   const base = baseMin + Math.floor(Math.random() * jitter);
   // Simulate realistic connection-pool queuing when concurrent active requests exceed 35
   const queueOverload = Math.max(0, activeRequests - 35);
   const backpressure = Math.min(180, Math.round(queueOverload * 2.4 * weight));
+
+  if (serverMode === 'defect' && endpointKey === 'pizza') {
+    // Controlled fault injection: simulated unindexed DB query latency regression
+    const injectedDbSlowdown = 240 + Math.floor(Math.random() * 85);
+    return base + backpressure + injectedDbSlowdown;
+  }
+
   return base + backpressure;
 }
 
@@ -149,6 +174,19 @@ function buildPizza(reqBody) {
   }
   state.recentOrders.push({ id: pizzaId, vegetarian: isVegetarian, calories: totalCal });
 
+  // Controlled defect mode: intentionally retain uncollected V8 heap payload (hard-capped for host safety)
+  if (serverMode === 'defect' && state.leakedEntries.length < MAX_LEAK_GUARD) {
+    const chunk = new Array(5120);
+    for (let i = 0; i < chunk.length; i += 1) {
+      chunk[i] = pizzaId + i * 0.1337;
+    }
+    state.leakedEntries.push({
+      id: pizzaId,
+      ts: Date.now(),
+      payload: chunk,
+    });
+  }
+
   return {
     pizza: {
       id: pizzaId,
@@ -175,6 +213,7 @@ const server = http.createServer(async (req, res) => {
       status: 'ok',
       host: HOST,
       port: PORT,
+      mode: serverMode,
       activeRequests,
       uptimeSec: Number(((Date.now() - startedAtMs) / 1000).toFixed(1)),
     });
@@ -185,11 +224,14 @@ const server = http.createServer(async (req, res) => {
 
   if (req.method === 'GET' && urlPath === '/api/metrics') {
     const body = JSON.stringify({
+      mode: serverMode,
       totalRequests: state.totalRequests,
       activeRequests,
       peakConcurrency: state.peakConcurrency,
+      capacity503Count: state.capacity503Count,
       statusCounts: state.statusCounts,
       recentOrdersStored: state.recentOrders.length,
+      leakedObjects: state.leakedEntries.length,
       uptimeSec: Number(((Date.now() - startedAtMs) / 1000).toFixed(1)),
       ...getMemoryTelemetry(),
     });
@@ -200,9 +242,32 @@ const server = http.createServer(async (req, res) => {
 
   if (req.method === 'POST' && urlPath === '/api/metrics/reset') {
     state = createMetricsState();
-    const body = JSON.stringify({ status: 'reset', ...getMemoryTelemetry() });
+    const body = JSON.stringify({ status: 'reset', mode: serverMode, ...getMemoryTelemetry() });
     res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
     res.end(body);
+    return;
+  }
+
+  if (req.method === 'POST' && urlPath === '/api/control/mode') {
+    try {
+      const payload = await readJsonBody(req);
+      const requested = String(payload.mode || 'normal').toLowerCase();
+      if (!VALID_MODES.has(requested)) {
+        res.writeHead(400, { 'Content-Type': 'application/json; charset=utf-8' });
+        res.end(JSON.stringify({ error: 'invalid mode', allowed: Array.from(VALID_MODES) }));
+        return;
+      }
+      serverMode = requested;
+      if (payload.resetMetrics !== false) {
+        state = createMetricsState();
+      }
+      const body = JSON.stringify({ status: 'ok', mode: serverMode, ...getMemoryTelemetry() });
+      res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(body);
+    } catch (err) {
+      res.writeHead(400, { 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify({ error: err.message || 'bad request' }));
+    }
     return;
   }
 
@@ -219,9 +284,16 @@ const server = http.createServer(async (req, res) => {
     }
   };
 
+  // Graceful load-shedding when finite worker pool saturates in capacity/breakpoint mode
+  if (serverMode === 'capacity' && activeRequests > CAPACITY_HARD_LIMIT) {
+    state.capacity503Count += 1;
+    finish(503, { error: 'capacity saturated — worker pool exhausted' });
+    return;
+  }
+
   try {
     if (req.method === 'GET' && urlPath === '/api/config') {
-      const delay = computeDelayMs(4, 6, 0.7);
+      const delay = computeDelayMs(4, 6, 0.7, 'config');
       setTimeout(() => {
         finish(200, {
           faro_app_name: 'local-quickpizza',
@@ -234,7 +306,7 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (req.method === 'GET' && urlPath === '/api/quotes') {
-      const delay = computeDelayMs(6, 7, 0.8);
+      const delay = computeDelayMs(6, 7, 0.8, 'quotes');
       setTimeout(() => {
         finish(200, { quotes: QUOTES });
       }, delay);
@@ -243,12 +315,12 @@ const server = http.createServer(async (req, res) => {
 
     if (req.method === 'POST' && urlPath === '/api/pizza') {
       if (!hasValidAuth(req)) {
-        const delay = computeDelayMs(2, 4, 0.4);
+        const delay = computeDelayMs(2, 4, 0.4, 'unauth');
         setTimeout(() => finish(401, { error: 'authentication failed' }), delay);
         return;
       }
       const body = await readJsonBody(req);
-      const delay = computeDelayMs(12, 10, 1.2);
+      const delay = computeDelayMs(12, 10, 1.2, 'pizza');
       setTimeout(() => {
         const result = buildPizza(body);
         finish(200, result);
@@ -257,7 +329,7 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (req.method === 'GET' && urlPath === '/api/tools') {
-      const delay = computeDelayMs(2, 4, 0.5);
+      const delay = computeDelayMs(2, 4, 0.5, 'unauth');
       if (!hasValidAuth(req)) {
         setTimeout(() => finish(401, { error: 'authentication failed' }), delay);
         return;
