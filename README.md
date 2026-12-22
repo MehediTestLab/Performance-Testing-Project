@@ -24,20 +24,33 @@ Performance Test/
 │   └── quickpizza_benchmark.jmx        # Apache JMeter 5.6.3 CLI test plan
 ├── k6/
 │   ├── config/
-│   │   └── profiles.js                 # Centralized SLA thresholds & smoke/load profiles
+│   │   ├── profiles.js                 # Public sandbox SLA thresholds & smoke/load profiles
+│   │   └── local_profiles.js           # Local self-hosted Stress (100 VUs) & Soak (30 VUs) profiles
 │   ├── clients/
 │   │   └── quickpizzaClient.js         # Reusable QuickPizza HTTP endpoint client layer
-│   └── quickpizza_benchmark.js         # Modular Grafana k6 scenario runner
+│   ├── quickpizza_benchmark.js         # Public sandbox Grafana k6 benchmark runner
+│   └── local_stress_soak.js            # Localhost-only Stress & Soak suite (with loopback safety guard)
+├── local_target/
+│   └── server.js                       # Zero-dependency Node.js self-hosted API target (127.0.0.1)
 ├── reports/
-│   └── performance_benchmark_report.html # Executive Dark (#0f172a) visual dashboard
+│   ├── performance_benchmark_report.html # Public k6 vs JMeter Executive Dark HTML dashboard
+│   └── local_stress_soak_report.html     # Local Stress & Soak Executive Dark HTML dashboard
 ├── scripts/
-│   ├── run_benchmarks.ps1              # Runs both tools sequentially & captures peak OS RAM
-│   └── generate_perf_report.py         # Parses k6 JSON + JMeter JTL into sanitized HTML report
+│   ├── run_benchmarks.ps1              # Runs public k6 + JMeter sequentially & captures peak OS RAM
+│   ├── generate_perf_report.py         # Parses public k6 JSON + JMeter JTL into sanitized HTML report
+│   ├── run_local_stress_soak.ps1       # Launches local target, runs Stress + Soak & captures server RAM
+│   └── generate_stress_soak_report.py  # Generates Stress & Soak Executive Dark HTML report
 └── .gitignore                          # Excludes raw run outputs (results/, *.jtl, *.json, *.log)
 ```
 
+## Suite 2: Local Self-Hosted Stress & Soak Suite (`127.0.0.1`)
+High-concurrency **Stress** and sustained **Soak / Endurance** tests are strictly isolated to a zero-dependency local Node.js API server (`local_target/server.js` bound to `127.0.0.1:8787`) with a hard loopback guard in `k6/local_stress_soak.js` so heavy traffic never touches shared public sandboxes:
+- **Test 1 — Stepped Stress & Recovery (`PROFILE=stress`):** Ramps `20 → 50 → 80 → 100 → 20 → 0 VUs` (~80s) to validate peak concurrency survival, zero unexpected errors, and post-stress latency recovery.
+- **Test 2 — Sustained Soak / Endurance (`PROFILE=soak`):** Holds `30 VUs` steady (default `90s`, extendable via `-SoakSteadySec 1800` for 30-minute+ endurance runs) while polling live Node.js `Heap` & `RSS` telemetry every 10s to verify flat memory and latency drift (`<= 25%`).
+
 ## How to Run Locally
 ```powershell
+# --- Suite 1: Public Sandbox Benchmark (Ultra-Safe Max 5 VUs) ---
 # Quick 1-VU smoke check via modular k6 profile
 k6 run -e PROFILE=smoke k6/quickpizza_benchmark.js
 
@@ -46,6 +59,13 @@ powershell -ExecutionPolicy Bypass -File .\scripts\run_benchmarks.ps1
 
 # 2. Generate the sanitized Executive Dark HTML comparison dashboard
 python .\scripts\generate_perf_report.py
+
+# --- Suite 2: Local Self-Hosted Stress (100 VUs) & Soak (30 VUs) ---
+# 1. Auto-start local Node.js target, execute Stress + Soak tests, capture server memory & stop server
+powershell -ExecutionPolicy Bypass -File .\scripts\run_local_stress_soak.ps1
+
+# 2. Generate the Stress & Soak Executive Dark HTML dashboard
+python .\scripts\generate_stress_soak_report.py
 ```
 
 ## Privacy & Security Hygiene

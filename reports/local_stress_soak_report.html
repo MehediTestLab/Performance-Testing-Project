@@ -1,0 +1,899 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231e1b4b'/%3E%3Cpath d='M7 22l5-10 5 6 4-8 4 12' fill='none' stroke='%2338bdf8' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  <title>Stress &amp; Soak Performance Report — Local Self-Hosted Target (Grafana k6)</title>
+  <script src="https://cdn.jsdelivr.net/npm/echarts@5/dist/echarts.min.js"></script>
+  <style>
+    :root {
+      --bg:#0f172a; --surface:#1e293b; --surface-soft:#162033; --surface-deep:#0b1220; --border:#334155;
+      --text:#f1f5f9; --text-secondary:#cbd5e1; --muted:#94a3b8;
+      --emerald:#10b981; --emerald-light:#34d399; --emerald-bg:rgba(16,185,129,.14); --emerald-border:rgba(16,185,129,.35);
+      --rose:#f43f5e; --rose-light:#fb7185; --rose-bg:rgba(244,63,94,.14); --rose-border:rgba(244,63,94,.35);
+      --blue:#38bdf8; --blue-light:#7dd3fc; --blue-bg:rgba(56,189,248,.14); --blue-border:rgba(56,189,248,.35);
+      --indigo:#818cf8; --indigo-light:#a5b4fc; --indigo-bg:rgba(129,140,248,.14); --indigo-border:rgba(129,140,248,.35);
+      --teal:#2dd4bf; --teal-light:#5eead4; --teal-bg:rgba(45,212,191,.14); --teal-border:rgba(45,212,191,.35);
+      --amber:#f59e0b; --amber-light:#fbbf24; --amber-bg:rgba(245,158,11,.14); --amber-border:rgba(245,158,11,.35);
+    }
+    * { box-sizing:border-box; margin:0; padding:0; }
+    body {
+      font-family:"Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+      background:var(--bg); color:var(--text); line-height:1.55;
+      padding:28px 20px 64px; min-height:100vh; -webkit-font-smoothing:antialiased;
+    }
+    .num { font-variant-numeric:tabular-nums; }
+    .mono { font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:.81rem; }
+    .container { max-width:1200px; margin:0 auto; display:flex; flex-direction:column; gap:22px; }
+    .card {
+      background:var(--surface); border:1px solid var(--border); border-radius:16px;
+      box-shadow:0 4px 20px rgba(2,6,23,.32);
+    }
+    .header-card { overflow:hidden; }
+    .header-banner {
+      background:linear-gradient(135deg,#0b1120 0%,#1e1b4b 52%,#0f172a 100%);
+      color:#fff; padding:26px 30px; display:flex; flex-wrap:wrap;
+      justify-content:space-between; align-items:flex-start; gap:16px;
+    }
+    .header-pill {
+      display:inline-flex; align-items:center; gap:7px; padding:4px 12px; border-radius:999px;
+      font-size:.75rem; font-weight:600; background:rgba(16,185,129,.14);
+      border:1px solid rgba(16,185,129,.35); color:#6ee7b7; margin-bottom:10px;
+    }
+    .header-banner h1 { font-size:1.68rem; font-weight:800; letter-spacing:-.025em; line-height:1.25; }
+    .header-sub { margin-top:8px; display:flex; flex-wrap:wrap; gap:16px; font-size:.85rem; color:#cbd5e1; }
+    .header-sub strong { color:#fff; font-weight:600; }
+    .print-btn {
+      display:inline-flex; align-items:center; gap:8px; padding:10px 16px; border-radius:12px;
+      background:#f8fafc; color:#0f172a; border:none; font-size:.84rem; font-weight:700;
+      cursor:pointer; box-shadow:0 2px 10px rgba(0,0,0,.35);
+    }
+    .print-btn:hover { background:#e0f2fe; }
+    .meta-strip {
+      background:var(--surface-soft); border-top:1px solid var(--border); padding:11px 30px;
+      display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center;
+      gap:10px; font-size:.78rem; color:var(--text-secondary);
+    }
+    .meta-strip-left { display:flex; flex-wrap:wrap; align-items:center; gap:16px; }
+    .status-dot { width:8px; height:8px; border-radius:50%; display:inline-block; margin-right:5px; }
+    .kpi-grid { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:15px; }
+    @media (max-width:1024px) { .kpi-grid { grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); } }
+    .kpi-card {
+      padding:18px 20px; border-top:4px solid var(--blue);
+      display:flex; flex-direction:column; justify-content:space-between; gap:12px;
+    }
+    .kpi-card.emerald { border-top-color:var(--emerald); }
+    .kpi-card.indigo { border-top-color:var(--indigo); }
+    .kpi-card.teal { border-top-color:var(--teal); }
+    .kpi-card.amber { border-top-color:var(--amber); }
+    .kpi-top { display:flex; justify-content:space-between; align-items:center; }
+    .kpi-label { font-size:.72rem; font-weight:700; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); }
+    .kpi-icon {
+      width:34px; height:34px; border-radius:10px; display:inline-flex; align-items:center; justify-content:center;
+      background:var(--blue-bg); color:var(--blue-light); font-size:.95rem;
+    }
+    .kpi-card.emerald .kpi-icon { background:var(--emerald-bg); color:var(--emerald-light); }
+    .kpi-card.indigo .kpi-icon { background:var(--indigo-bg); color:var(--indigo-light); }
+    .kpi-card.teal .kpi-icon { background:var(--teal-bg); color:var(--teal-light); }
+    .kpi-card.amber .kpi-icon { background:var(--amber-bg); color:var(--amber-light); }
+    .kpi-value { font-size:1.82rem; font-weight:800; letter-spacing:-.02em; color:var(--text); line-height:1.1; }
+    .kpi-card.emerald .kpi-value { color:var(--emerald-light); }
+    .kpi-card.teal .kpi-value { color:var(--teal-light); }
+    .kpi-card.amber .kpi-value { color:var(--amber-light); }
+    .kpi-foot { display:flex; align-items:center; justify-content:space-between; gap:6px; flex-wrap:wrap; }
+    .mini-pill {
+      padding:2px 9px; border-radius:999px; font-size:.7rem; font-weight:700;
+      background:var(--blue-bg); color:var(--blue-light);
+    }
+    .kpi-card.emerald .mini-pill { background:var(--emerald-bg); color:var(--emerald-light); }
+    .kpi-card.indigo .mini-pill { background:var(--indigo-bg); color:var(--indigo-light); }
+    .kpi-card.teal .mini-pill { background:var(--teal-bg); color:var(--teal-light); }
+    .kpi-card.amber .mini-pill { background:var(--amber-bg); color:var(--amber-light); }
+    .kpi-hint { font-size:.72rem; color:var(--muted); }
+    .charts-grid { display:grid; grid-template-columns:340px 1fr; gap:18px; }
+    @media (max-width:880px) { .charts-grid { grid-template-columns:1fr; } }
+    .echarts-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px; }
+    @media (max-width:920px) { .echarts-grid { grid-template-columns:1fr; } }
+    .panel { padding:22px 24px; }
+    .panel-head { display:flex; justify-content:space-between; align-items:flex-start; gap:10px; margin-bottom:16px; }
+    .panel h2 { font-size:1.02rem; font-weight:700; color:var(--text); }
+    .panel-sub { font-size:.78rem; color:var(--muted); margin-top:2px; }
+    .tag-pill {
+      padding:4px 10px; border-radius:999px; font-size:.72rem; font-weight:700;
+      background:var(--indigo-bg); color:var(--indigo-light); border:1px solid var(--indigo-border); white-space:nowrap;
+    }
+    .donut-wrap { display:flex; flex-direction:column; align-items:center; gap:14px; padding-top:8px; }
+    .legend { display:flex; gap:16px; font-size:.82rem; font-weight:600; color:var(--text-secondary); }
+    .legend-item { display:inline-flex; align-items:center; gap:7px; }
+    .dot { width:10px; height:10px; border-radius:50%; display:inline-block; }
+    .bar-list { display:flex; flex-direction:column; gap:11px; padding-top:2px; }
+    .bar-row { display:grid; grid-template-columns:250px 1fr 78px; align-items:center; gap:12px; font-size:.82rem; }
+    @media (max-width:640px) { .bar-row { grid-template-columns:1fr; gap:5px; } }
+    .bar-label { display:flex; align-items:center; gap:8px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-weight:600; color:var(--text-secondary); }
+    .bar-tc {
+      font-size:.69rem; font-weight:700; padding:2px 7px; border-radius:6px;
+      background:var(--indigo-bg); color:var(--indigo-light); border:1px solid var(--indigo-border);
+    }
+    .bar-track { background:var(--surface-deep); border-radius:999px; height:13px; overflow:hidden; border:1px solid var(--border); }
+    .bar-fill { height:100%; border-radius:999px; }
+    .bar-fill.pass-0 { background:linear-gradient(90deg,#38bdf8,#818cf8); }
+    .bar-fill.pass-1 { background:linear-gradient(90deg,#2dd4bf,#10b981); }
+    .bar-fill.fail { background:linear-gradient(90deg,#f59e0b,#f43f5e); }
+    .bar-val { text-align:right; color:var(--text-secondary); font-weight:700; font-size:.8rem; }
+    .chart-box { height:310px; width:100%; }
+    .api-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(320px,1fr)); gap:16px; }
+    .api-card { padding:20px 22px; border-left:4px solid var(--indigo); }
+    .api-card.alt { border-left-color:var(--teal); }
+    .api-card-head { display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:6px; }
+    .api-name { font-weight:800; font-size:1.02rem; color:var(--text); }
+    .api-url { font-size:.78rem; color:var(--muted); word-break:break-word; margin-bottom:12px; }
+    .progress-track { height:9px; background:var(--surface-deep); border-radius:999px; overflow:hidden; margin-bottom:10px; border:1px solid var(--border); }
+    .progress-fill { height:100%; background:linear-gradient(90deg,#10b981,#2dd4bf); border-radius:999px; }
+    .api-stats { display:flex; justify-content:space-between; font-size:.8rem; color:var(--text-secondary); font-weight:600; flex-wrap:wrap; gap:8px; }
+    .toolbar { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:12px; }
+    .toolbar h2 { font-size:1.15rem; font-weight:800; }
+    .filter-group { display:flex; flex-wrap:wrap; gap:8px; }
+    .filter-btn {
+      background:var(--surface); color:var(--text-secondary); border:1px solid var(--border);
+      padding:7px 14px; border-radius:999px; font-size:.8rem; font-weight:600; cursor:pointer;
+    }
+    .filter-btn:hover { border-color:var(--indigo); color:var(--text); }
+    .filter-btn.active { background:var(--indigo); color:#0f172a; border-color:var(--indigo); font-weight:700; }
+    .test-list { display:flex; flex-direction:column; gap:14px; }
+    .test-card { border-left:5px solid var(--emerald); overflow:hidden; }
+    .test-card.failed { border-left-color:var(--rose); }
+    .test-summary {
+      padding:16px 22px; display:flex; flex-wrap:wrap; justify-content:space-between;
+      align-items:center; gap:12px; cursor:pointer; background:var(--surface);
+    }
+    .test-summary:hover { background:#243247; }
+    .test-left { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+    .tc-id {
+      font-family:ui-monospace,Consolas,monospace; font-size:.76rem; font-weight:800;
+      padding:3px 9px; border-radius:7px; background:var(--indigo-bg); color:var(--indigo-light); border:1px solid var(--indigo-border);
+    }
+    .method-pill { font-family:ui-monospace,Consolas,monospace; font-size:.72rem; font-weight:800; padding:3px 9px; border-radius:7px; }
+    .method-GET { background:var(--blue-bg); color:var(--blue-light); border:1px solid var(--blue-border); }
+    .method-POST { background:var(--emerald-bg); color:var(--emerald-light); border:1px solid var(--emerald-border); }
+    .method-NEG { background:var(--amber-bg); color:var(--amber-light); border:1px solid var(--amber-border); }
+    .api-tag {
+      font-size:.72rem; font-weight:700; padding:3px 9px; border-radius:999px;
+      background:var(--surface-deep); color:var(--text-secondary); border:1px solid var(--border);
+    }
+    .test-title { font-weight:700; font-size:.95rem; color:var(--text); }
+    .test-right { display:flex; align-items:center; gap:10px; }
+    .status-pill { padding:4px 12px; border-radius:999px; font-size:.73rem; font-weight:800; }
+    .status-pill.passed { background:var(--emerald-bg); color:var(--emerald-light); border:1px solid var(--emerald-border); }
+    .status-pill.failed { background:var(--rose-bg); color:var(--rose-light); border:1px solid var(--rose-border); }
+    .dur-pill {
+      font-size:.78rem; font-weight:700; color:var(--text-secondary);
+      background:var(--surface-deep); border:1px solid var(--border); padding:4px 10px; border-radius:999px;
+    }
+    .chevron { color:var(--muted); font-size:.82rem; transition:transform .2s; }
+    .test-card.open .chevron { transform:rotate(180deg); }
+    .test-details { display:none; padding:18px 22px 22px; border-top:1px solid var(--border); background:var(--surface-soft); }
+    .test-card.open .test-details { display:block; }
+    .detail-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:12px; margin-bottom:14px; }
+    .info-box { background:var(--surface-deep); border:1px solid var(--border); border-radius:12px; padding:11px 14px; }
+    .info-box .lbl { font-size:.7rem; font-weight:700; color:var(--muted); text-transform:uppercase; letter-spacing:.05em; margin-bottom:4px; }
+    .info-box .val { font-size:.85rem; font-weight:600; word-break:break-word; color:var(--text); }
+    .callout-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); gap:12px; margin-bottom:14px; }
+    .callout { border-radius:12px; padding:12px 15px; font-size:.84rem; line-height:1.5; }
+    .callout.blue { background:rgba(56,189,248,.10); border:1px solid rgba(56,189,248,.28); color:#bae6fd; }
+    .callout.teal { background:rgba(45,212,191,.10); border:1px solid rgba(45,212,191,.28); color:#ccfbf1; }
+    .callout-title { font-size:.72rem; font-weight:800; text-transform:uppercase; letter-spacing:.05em; margin-bottom:4px; opacity:.92; }
+    .assertions-title { font-size:.74rem; font-weight:800; text-transform:uppercase; letter-spacing:.05em; color:var(--muted); margin-bottom:8px; }
+    .assertions { list-style:none; display:grid; grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); gap:8px; margin-bottom:16px; }
+    .assertions li {
+      font-size:.82rem; font-weight:500; padding:8px 12px; border-radius:10px;
+      background:rgba(16,185,129,.08); border:1px solid rgba(16,185,129,.26);
+      display:flex; align-items:center; gap:8px; color:var(--text-secondary);
+    }
+    .assertions li.bad { background:rgba(244,63,94,.10); border-color:rgba(244,63,94,.35); }
+    .assertions li .chk { color:var(--emerald-light); font-weight:800; }
+    .assertions li.bad .chk { color:var(--rose-light); }
+    .code-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); gap:12px; }
+    .code-lbl { font-size:.72rem; font-weight:800; text-transform:uppercase; letter-spacing:.05em; color:var(--muted); margin-bottom:6px; }
+    pre {
+      background:#090f1d; border:1px solid var(--border); border-radius:12px;
+      padding:13px 15px; overflow-x:auto; font-size:.77rem; color:#e2e8f0; max-height:260px; overflow-y:auto; line-height:1.5;
+    }
+    .footer {
+      padding:16px 22px; display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center;
+      gap:10px; font-size:.78rem; color:var(--muted); background:var(--surface-soft);
+    }
+    @media print {
+      @page { size:A4 portrait; margin:10mm; }
+      body { background:#0f172a !important; color:#f1f5f9 !important; padding:0 !important; -webkit-print-color-adjust:exact !important; print-color-adjust:exact !important; }
+      .no-print { display:none !important; }
+      .card { box-shadow:none !important; break-inside:avoid; page-break-inside:avoid; }
+      .test-details { display:block !important; }
+      .kpi-grid { grid-template-columns:repeat(5,minmax(0,1fr)) !important; gap:8px !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="card header-card">
+      <div class="header-banner">
+        <div>
+          <div class="header-pill">
+            <span>&#10004; All 8/8 Stress &amp; Soak SLA Gates Passing</span>
+            <span>&middot;</span>
+            <span>Grafana k6 &middot; Local Self-Hosted Target</span>
+          </div>
+          <h1>Stress &amp; Soak Performance Test Report &mdash; Local Self-Hosted API</h1>
+          <div class="header-sub">
+            <span>Target: <strong>http://127.0.0.1:8787</strong> (Loopback Isolated)</span>
+            <span>Stress Peak: <strong class="num">100 VUs + Recovery</strong></span>
+            <span>Soak Window: <strong class="num">30 VUs &times; 90s Steady</strong></span>
+            <span>Pass Rate: <strong class="num">100%</strong></span>
+          </div>
+        </div>
+        <button type="button" class="print-btn no-print" onclick="window.print()"><span>&#128424; Print / Save as PDF</span></button>
+      </div>
+      <div class="meta-strip">
+        <div class="meta-strip-left">
+          <span><span class="status-dot" style="background:#10b981;"></span><strong>SLA Status:</strong> 8 of 8 Passed</span>
+          <span><strong>Safety Isolation:</strong> 127.0.0.1 Loopback Only (Zero Public Traffic)</span>
+          <span><strong>Privacy Hygiene:</strong> 0 Tokens / 0 PII Embedded</span>
+        </div>
+        <span class="num">Generated: 2026-12-22 03:44:52 UTC</span>
+      </div>
+    </header>
+
+    <section class="kpi-grid">
+      <div class="card kpi-card">
+        <div class="kpi-top"><span class="kpi-label">Test Scenarios</span><span class="kpi-icon">&#9776;</span></div>
+        <div class="kpi-value num">8</div>
+        <div class="kpi-foot"><span class="mini-pill">4 Stress &middot; 4 Soak</span><span class="kpi-hint">No Spike</span></div>
+      </div>
+      <div class="card kpi-card emerald">
+        <div class="kpi-top"><span class="kpi-label">SLA Pass Rate</span><span class="kpi-icon">&#10004;</span></div>
+        <div class="kpi-value num">100%</div>
+        <div class="kpi-foot"><span class="mini-pill">8/8 Passed</span><span class="kpi-hint">0% unexpected err</span></div>
+      </div>
+      <div class="card kpi-card indigo">
+        <div class="kpi-top"><span class="kpi-label">Total Requests</span><span class="kpi-icon">&#9889;</span></div>
+        <div class="kpi-value num">37,140</div>
+        <div class="kpi-foot"><span class="mini-pill">321 / 102 req/s</span><span class="kpi-hint">Stress / Soak</span></div>
+      </div>
+      <div class="card kpi-card teal">
+        <div class="kpi-top"><span class="kpi-label">Stress Recovery</span><span class="kpi-icon">&#9201;</span></div>
+        <div class="kpi-value num">25 ms</div>
+        <div class="kpi-foot"><span class="mini-pill">Peak 23ms &rarr; Rec</span><span class="kpi-hint">SLA &lt; 200ms</span></div>
+      </div>
+      <div class="card kpi-card amber">
+        <div class="kpi-top"><span class="kpi-label">Soak Drift / Heap</span><span class="kpi-icon">&#128187;</span></div>
+        <div class="kpi-value num">+5.8%</div>
+        <div class="kpi-foot"><span class="mini-pill">Heap 6.0 MB</span><span class="kpi-hint">Bounded memory</span></div>
+      </div>
+    </section>
+
+    <section class="charts-grid">
+      <div class="card panel">
+        <div class="panel-head">
+          <div><h2>SLA Pass / Fail Distribution</h2><div class="panel-sub">Stress ceiling, recovery, soak drift &amp; auth assertions</div></div>
+          <span class="tag-pill">100%</span>
+        </div>
+        <div class="donut-wrap">
+          <svg width="196" height="196" viewBox="0 0 196 196">
+            <circle cx="98" cy="98" r="72" fill="none" stroke="rgba(244,63,94,.22)" stroke-width="22" />
+            <circle cx="98" cy="98" r="72" fill="none" stroke="#10b981" stroke-width="22" stroke-dasharray="452.39 452.39" transform="rotate(-90 98 98)" />
+            <text x="98" y="94" text-anchor="middle" fill="#f1f5f9" font-size="28" font-weight="800">100%</text>
+            <text x="98" y="116" text-anchor="middle" fill="#94a3b8" font-size="12" font-weight="700">8/8 PASSED</text>
+          </svg>
+          <div class="legend">
+            <span class="legend-item"><span class="dot" style="background:#10b981;"></span>Passed (8)</span>
+            <span class="legend-item"><span class="dot" style="background:#f43f5e;"></span>Failed (0)</span>
+          </div>
+        </div>
+      </div>
+      <div class="card panel">
+        <div class="panel-head">
+          <div><h2>p95 Response Time by Test Case (TC-01 &rarr; TC-08)</h2><div class="panel-sub">Measured 95th percentile latency across Stress (blue, 100 VUs) and Soak (teal, 30 VUs)</div></div>
+          <span class="tag-pill">Real Loopback Load</span>
+        </div>
+        <div class="bar-list">
+          <div class="bar-row">
+            <div class="bar-label" title="TC-01: Stress Test (100 VUs) — Bootstrap Config Endpoint Under Contention">
+              <span class="bar-tc">TC-01</span>
+              <span>Stress · GET /api/config</span>
+            </div>
+            <div class="bar-track"><div class="bar-fill pass-0" style="width:49.5%;"></div></div>
+            <div class="bar-val num">16.1 ms</div>
+          </div>
+          <div class="bar-row">
+            <div class="bar-label" title="TC-02: Stress Test (100 VUs) — High-Concurrency Read Feed Scaling">
+              <span class="bar-tc">TC-02</span>
+              <span>Stress · GET /api/quotes</span>
+            </div>
+            <div class="bar-track"><div class="bar-fill pass-0" style="width:56.9%;"></div></div>
+            <div class="bar-val num">18.5 ms</div>
+          </div>
+          <div class="bar-row">
+            <div class="bar-label" title="TC-03: Stress Test (100 VUs) — Parameterized Write Load, Correlation &amp; Recovery">
+              <span class="bar-tc">TC-03</span>
+              <span>Stress · POST /api/pizza</span>
+            </div>
+            <div class="bar-track"><div class="bar-fill pass-0" style="width:83.7%;"></div></div>
+            <div class="bar-val num">27.2 ms</div>
+          </div>
+          <div class="bar-row">
+            <div class="bar-label" title="TC-04: Stress Test (100 VUs) — Negative Security Guard (Fail-Closed 401 Under Peak Load)">
+              <span class="bar-tc">TC-04</span>
+              <span>Stress · GET /api/tools (401)</span>
+            </div>
+            <div class="bar-track"><div class="bar-fill pass-0" style="width:39.4%;"></div></div>
+            <div class="bar-val num">12.8 ms</div>
+          </div>
+          <div class="bar-row">
+            <div class="bar-label" title="TC-05: Soak Test (30 VUs x 90s) — Sustained Config Endpoint Stability">
+              <span class="bar-tc">TC-05</span>
+              <span>Soak · GET /api/config</span>
+            </div>
+            <div class="bar-track"><div class="bar-fill pass-1" style="width:60.9%;"></div></div>
+            <div class="bar-val num">19.8 ms</div>
+          </div>
+          <div class="bar-row">
+            <div class="bar-label" title="TC-06: Soak Test (30 VUs x 90s) — Read Stability &amp; Latency Drift Verification">
+              <span class="bar-tc">TC-06</span>
+              <span>Soak · GET /api/quotes</span>
+            </div>
+            <div class="bar-track"><div class="bar-fill pass-1" style="width:70.2%;"></div></div>
+            <div class="bar-val num">22.8 ms</div>
+          </div>
+          <div class="bar-row">
+            <div class="bar-label" title="TC-07: Soak Test (30 VUs x 90s) — Sustained Writes, Correlation &amp; Memory Stability">
+              <span class="bar-tc">TC-07</span>
+              <span>Soak · POST /api/pizza</span>
+            </div>
+            <div class="bar-track"><div class="bar-fill pass-1" style="width:100.0%;"></div></div>
+            <div class="bar-val num">32.5 ms</div>
+          </div>
+          <div class="bar-row">
+            <div class="bar-label" title="TC-08: Soak Test (30 VUs x 90s) — Sustained Fail-Closed 401 Security Guard">
+              <span class="bar-tc">TC-08</span>
+              <span>Soak · GET /api/tools (401)</span>
+            </div>
+            <div class="bar-track"><div class="bar-fill pass-1" style="width:55.1%;"></div></div>
+            <div class="bar-val num">17.9 ms</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="api-grid">
+      <div class="card api-card">
+        <div class="api-card-head">
+          <span class="api-name">Test 1: Stepped Stress &amp; Recovery (20 &rarr; 50 &rarr; 80 &rarr; 100 &rarr; 20 VUs)</span>
+          <span class="status-pill passed">100% Checks</span>
+        </div>
+        <div class="api-url mono">k6.exe v2.4.0 (commit/dd9395906d, go1.26.11, windows/amd64) &bull; Wall: 82.0s &bull; k6 Peak RAM: 110.6 MB &bull; Server Peak Active: 34 reqs</div>
+        <div class="progress-track"><div class="progress-fill" style="width:100.0%;"></div></div>
+        <div class="api-stats num">
+          <span>25,848 reqs (320.6 req/s) &bull; 0.0% errors</span>
+          <span>Base 27ms &rarr; Peak 23ms &rarr; Rec 25ms</span>
+        </div>
+      </div>
+      <div class="card api-card alt">
+        <div class="api-card-head">
+          <span class="api-name">Test 2: Sustained Soak / Endurance (30 VUs &times; 90s Steady)</span>
+          <span class="status-pill passed">100% Checks</span>
+        </div>
+        <div class="api-url mono">Node.js v26.13.1 (local_target/server.js · 127.0.0.1 loopback) &bull; Wall: 111.6s &bull; Server Heap: 5.0 &rarr; 6.0 MB</div>
+        <div class="progress-track"><div class="progress-fill" style="width:100.0%;"></div></div>
+        <div class="api-stats num">
+          <span>11,292 reqs (102.0 req/s) &bull; 0.0% errors</span>
+          <span>1st Half p95 27.6ms &rarr; 2nd Half p95 29.2ms (+5.8%)</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="echarts-grid">
+      <div class="card panel">
+        <div class="panel-head">
+          <div><h2>Stress Phase Latency &amp; Recovery Profile</h2><div class="panel-sub">Compares latency across Baseline (20 VUs), Peak Stress (80&ndash;100 VUs), and Recovery (20 VUs) phases (ms)</div></div>
+          <span class="tag-pill">Apache ECharts</span>
+        </div>
+        <div id="stressPhaseChart" class="chart-box"></div>
+      </div>
+      <div class="card panel">
+        <div class="panel-head">
+          <div><h2>Per-Endpoint p95 Comparison (Stress vs Soak)</h2><div class="panel-sub">95th percentile response time for each API route across both suites (ms)</div></div>
+          <span class="tag-pill">Apache ECharts</span>
+        </div>
+        <div id="endpointCompareChart" class="chart-box"></div>
+      </div>
+    </section>
+
+    <section class="echarts-grid">
+      <div class="card panel">
+        <div class="panel-head">
+          <div><h2>Soak Endurance Server Memory Telemetry</h2><div class="panel-sub">Live Node.js Heap Used &amp; RSS sampled every 10s during 30-VU soak (MB)</div></div>
+          <span class="tag-pill">Zero Leak Check</span>
+        </div>
+        <div id="soakMemoryChart" class="chart-box" style="height:285px;"></div>
+      </div>
+      <div class="card panel">
+        <div class="panel-head">
+          <div><h2>Soak Latency Drift (1st Half vs 2nd Half)</h2><div class="panel-sub">Comparing latency percentiles across the early vs late half of the steady soak (ms)</div></div>
+          <span class="tag-pill">Drift +5.8%</span>
+        </div>
+        <div id="soakDriftChart" class="chart-box" style="height:285px;"></div>
+      </div>
+    </section>
+
+    <section class="toolbar">
+      <h2>Detailed Test Case Verification (8 Stress &amp; Soak Scenarios)</h2>
+      <div class="filter-group no-print">
+        <button class="filter-btn active" onclick="filterTests('all', this)">All (8)</button>
+        <button class="filter-btn" onclick="filterTests('passed', this)">Passed (8)</button>
+        <button class="filter-btn" onclick="filterTests('failed', this)">Failed (0)</button>
+        <button class="filter-btn" onclick="filterTests('stress', this)">Stress Test (4)</button>
+        <button class="filter-btn" onclick="filterTests('soak', this)">Soak Test (4)</button>
+        <button class="filter-btn" onclick="filterTests('negative', this)">Security Guard 401 (2)</button>
+      </div>
+    </section>
+
+    <section class="test-list">
+      <article class="card test-card passed open" data-status="passed" data-suite="stress" data-category="positive">
+        <div class="test-summary" onclick="this.parentElement.classList.toggle('open')">
+          <div class="test-left">
+            <span class="tc-id">TC-01</span>
+            <span class="method-pill method-GET">GET</span>
+            <span class="api-tag">Stress Test</span>
+            <span class="test-title">Stress Test (100 VUs) — Bootstrap Config Endpoint Under Contention</span>
+          </div>
+          <div class="test-right">
+            <span class="dur-pill num">p95: 16.1 ms</span>
+            <span class="status-pill passed">PASSED</span>
+            <span class="chevron no-print">&#9660;</span>
+          </div>
+        </div>
+        <div class="test-details">
+          <div class="detail-grid">
+            <div class="info-box"><div class="lbl">Test Profile &amp; Concurrency</div><div class="val">Stress · Peak 100 VUs</div></div>
+            <div class="info-box"><div class="lbl">Local Target Endpoint</div><div class="val mono">GET http://127.0.0.1:8787/api/config</div></div>
+            <div class="info-box"><div class="lbl">Expected &rarr; Observed SLA</div><div class="val mono" style="color:#34d399;">200 OK &amp; p95 &lt; 400ms -&gt; p95 16.1ms (6,462 reqs)</div></div>
+            <div class="info-box"><div class="lbl">Avg / p95 Latency</div><div class="val mono num">10.1 ms / 16.1 ms</div></div>
+          </div>
+          <div class="callout-grid">
+            <div class="callout blue"><div class="callout-title">What This Test Checks</div><div>Ramps concurrency from 20 -&gt; 50 -&gt; 80 -&gt; 100 VUs and back to 20 VUs while asserting HTTP 200 status, valid JSON parsing, and target app identity on every request.</div></div>
+            <div class="callout teal"><div class="callout-title">Why It Matters</div><div>Verifies lightweight bootstrap endpoints stay responsive even when active server concurrency crosses connection-pool queuing thresholds.</div></div>
+          </div>
+          <div class="assertions-title">Verified Assertions (4)</div>
+          <ul class="assertions"><li class="ok"><span class="chk">&#10004;</span><span>config status is 200: 6,462/6,462 passed</span></li><li class="ok"><span class="chk">&#10004;</span><span>config valid JSON payload: 6,462/6,462 passed</span></li><li class="ok"><span class="chk">&#10004;</span><span>config target matches local-quickpizza: 6,462/6,462 passed</span></li><li class="ok"><span class="chk">&#10004;</span><span>SLA p95 latency 16.1 ms &lt; 400 ms threshold</span></li></ul>
+          <div class="code-grid">
+            <div><div class="code-lbl">k6 Stress Config Check (Sanitized)</div><pre>const { res, body } = client.getConfig();
+configDuration.add(res.timings.duration);
+check(res, {
+  &#x27;config status is 200&#x27;: (r) =&gt; r.status === 200,
+  &#x27;config target matches local-quickpizza&#x27;: () =&gt; body &amp;&amp; body.faro_app_name === &#x27;local-quickpizza&#x27;,
+});</pre></div>
+            <div><div class="code-lbl">Sanitized Aggregated Metrics (JSON &mdash; 0 Tokens / 0 PII)</div><pre>{
+  &quot;count&quot;: 6462,
+  &quot;min&quot;: 3.0,
+  &quot;avg&quot;: 10.1,
+  &quot;med&quot;: 9.5,
+  &quot;p90&quot;: 14.5,
+  &quot;p95&quot;: 16.1,
+  &quot;p99&quot;: 20.7,
+  &quot;max&quot;: 78.2
+}</pre></div>
+          </div>
+        </div>
+      </article>
+      <article class="card test-card passed open" data-status="passed" data-suite="stress" data-category="positive">
+        <div class="test-summary" onclick="this.parentElement.classList.toggle('open')">
+          <div class="test-left">
+            <span class="tc-id">TC-02</span>
+            <span class="method-pill method-GET">GET</span>
+            <span class="api-tag">Stress Test</span>
+            <span class="test-title">Stress Test (100 VUs) — High-Concurrency Read Feed Scaling</span>
+          </div>
+          <div class="test-right">
+            <span class="dur-pill num">p95: 18.5 ms</span>
+            <span class="status-pill passed">PASSED</span>
+            <span class="chevron no-print">&#9660;</span>
+          </div>
+        </div>
+        <div class="test-details">
+          <div class="detail-grid">
+            <div class="info-box"><div class="lbl">Test Profile &amp; Concurrency</div><div class="val">Stress · Peak 100 VUs</div></div>
+            <div class="info-box"><div class="lbl">Local Target Endpoint</div><div class="val mono">GET http://127.0.0.1:8787/api/quotes</div></div>
+            <div class="info-box"><div class="lbl">Expected &rarr; Observed SLA</div><div class="val mono" style="color:#34d399;">200 OK &amp; p95 &lt; 400ms -&gt; p95 18.5ms (6,462 reqs)</div></div>
+            <div class="info-box"><div class="lbl">Avg / p95 Latency</div><div class="val mono num">12.4 ms / 18.5 ms</div></div>
+          </div>
+          <div class="callout-grid">
+            <div class="callout blue"><div class="callout-title">What This Test Checks</div><div>Executes high-volume concurrent read requests across all 6 stress ramp stages and confirms the JSON quotes array remains intact with zero dropped connections.</div></div>
+            <div class="callout teal"><div class="callout-title">Why It Matters</div><div>Read-heavy catalog and feed endpoints carry peak traffic surges; tail latency (p95/p99) must stay predictable without throwing 5xx errors.</div></div>
+          </div>
+          <div class="assertions-title">Verified Assertions (3)</div>
+          <ul class="assertions"><li class="ok"><span class="chk">&#10004;</span><span>quotes status is 200: 6,462/6,462 passed</span></li><li class="ok"><span class="chk">&#10004;</span><span>quotes array populated: 6,462/6,462 passed</span></li><li class="ok"><span class="chk">&#10004;</span><span>SLA p95 latency 18.5 ms &lt; 400 ms threshold</span></li></ul>
+          <div class="code-grid">
+            <div><div class="code-lbl">k6 Stress Read Feed Check (Sanitized)</div><pre>const { res, body } = client.getQuotes();
+quotesDuration.add(res.timings.duration);
+check(res, {
+  &#x27;quotes status is 200&#x27;: (r) =&gt; r.status === 200,
+  &#x27;quotes array populated&#x27;: () =&gt; body &amp;&amp; Array.isArray(body.quotes) &amp;&amp; body.quotes.length &gt; 0,
+});</pre></div>
+            <div><div class="code-lbl">Sanitized Aggregated Metrics (JSON &mdash; 0 Tokens / 0 PII)</div><pre>{
+  &quot;count&quot;: 6462,
+  &quot;min&quot;: 5.1,
+  &quot;avg&quot;: 12.4,
+  &quot;med&quot;: 12.0,
+  &quot;p90&quot;: 16.9,
+  &quot;p95&quot;: 18.5,
+  &quot;p99&quot;: 22.9,
+  &quot;max&quot;: 94.3
+}</pre></div>
+          </div>
+        </div>
+      </article>
+      <article class="card test-card passed" data-status="passed" data-suite="stress" data-category="positive">
+        <div class="test-summary" onclick="this.parentElement.classList.toggle('open')">
+          <div class="test-left">
+            <span class="tc-id">TC-03</span>
+            <span class="method-pill method-POST">POST</span>
+            <span class="api-tag">Stress Test</span>
+            <span class="test-title">Stress Test (100 VUs) — Parameterized Write Load, Correlation &amp; Recovery</span>
+          </div>
+          <div class="test-right">
+            <span class="dur-pill num">p95: 27.2 ms</span>
+            <span class="status-pill passed">PASSED</span>
+            <span class="chevron no-print">&#9660;</span>
+          </div>
+        </div>
+        <div class="test-details">
+          <div class="detail-grid">
+            <div class="info-box"><div class="lbl">Test Profile &amp; Concurrency</div><div class="val">Stress · Peak 100 VUs + Recovery</div></div>
+            <div class="info-box"><div class="lbl">Local Target Endpoint</div><div class="val mono">POST http://127.0.0.1:8787/api/pizza</div></div>
+            <div class="info-box"><div class="lbl">Expected &rarr; Observed SLA</div><div class="val mono" style="color:#34d399;">200 OK &amp; Recovery &lt; 200ms -&gt; p95 27.2ms (6,462 correlated)</div></div>
+            <div class="info-box"><div class="lbl">Avg / p95 Latency</div><div class="val mono num">20.3 ms / 27.2 ms</div></div>
+          </div>
+          <div class="callout-grid">
+            <div class="callout blue"><div class="callout-title">What This Test Checks</div><div>Drives CSV-parameterized POST payloads through 100-VU contention, verifies 100% pizza.id correlation and vegetarian constraints, and confirms latency recovers after load drops back to 20 VUs.</div></div>
+            <div class="callout teal"><div class="callout-title">Why It Matters</div><div>Write/compute endpoints are the first to saturate under stress; verifying both peak survival AND automatic post-stress recovery prevents lingering production degradation.</div></div>
+          </div>
+          <div class="assertions-title">Verified Assertions (6)</div>
+          <ul class="assertions"><li class="ok"><span class="chk">&#10004;</span><span>pizza status is 200: 6,462/6,462 passed</span></li><li class="ok"><span class="chk">&#10004;</span><span>pizza correlated id &gt; 0: 6,462/6,462 passed</span></li><li class="ok"><span class="chk">&#10004;</span><span>pizza ingredients populated: 6,462/6,462 passed</span></li><li class="ok"><span class="chk">&#10004;</span><span>pizza vegetarian constraint honored: 6,462/6,462 passed</span></li><li class="ok"><span class="chk">&#10004;</span><span>SLA p95 latency 27.2 ms &lt; 500 ms threshold</span></li><li class="ok"><span class="chk">&#10004;</span><span>Post-stress stability verified: peak 23.3 ms -&gt; recovery 24.8 ms (stayed flat under 200 ms SLA)</span></li></ul>
+          <div class="code-grid">
+            <div><div class="code-lbl">k6 Stress Write + Phase Telemetry (Token Redacted)</div><pre>const { res, body } = client.createPizza(profile);
+pizzaDuration.add(res.timings.duration);
+recordPhaseLatency(res.timings.duration); // baseline -&gt; peak (100 VUs) -&gt; recovery (20 VUs)
+correlationSuccess.add(Boolean(body &amp;&amp; body.pizza &amp;&amp; body.pizza.id &gt; 0));</pre></div>
+            <div><div class="code-lbl">Sanitized Aggregated Metrics (JSON &mdash; 0 Tokens / 0 PII)</div><pre>{
+  &quot;count&quot;: 6462,
+  &quot;min&quot;: 10.9,
+  &quot;avg&quot;: 20.3,
+  &quot;med&quot;: 20.1,
+  &quot;p90&quot;: 25.5,
+  &quot;p95&quot;: 27.2,
+  &quot;p99&quot;: 31.7,
+  &quot;max&quot;: 106.0,
+  &quot;pizzas_correlated_total&quot;: 6462,
+  &quot;phase_baseline_p95_ms&quot;: 26.7,
+  &quot;phase_peak_p95_ms&quot;: 23.3,
+  &quot;phase_recovery_p95_ms&quot;: 24.8
+}</pre></div>
+          </div>
+        </div>
+      </article>
+      <article class="card test-card passed" data-status="passed" data-suite="stress" data-category="negative">
+        <div class="test-summary" onclick="this.parentElement.classList.toggle('open')">
+          <div class="test-left">
+            <span class="tc-id">TC-04</span>
+            <span class="method-pill method-NEG">AUTH-401</span>
+            <span class="api-tag">Stress Test</span>
+            <span class="test-title">Stress Test (100 VUs) — Negative Security Guard (Fail-Closed 401 Under Peak Load)</span>
+          </div>
+          <div class="test-right">
+            <span class="dur-pill num">p95: 12.8 ms</span>
+            <span class="status-pill passed">PASSED</span>
+            <span class="chevron no-print">&#9660;</span>
+          </div>
+        </div>
+        <div class="test-details">
+          <div class="detail-grid">
+            <div class="info-box"><div class="lbl">Test Profile &amp; Concurrency</div><div class="val">Stress · Peak 100 VUs</div></div>
+            <div class="info-box"><div class="lbl">Local Target Endpoint</div><div class="val mono">GET http://127.0.0.1:8787/api/tools (No Auth Header)</div></div>
+            <div class="info-box"><div class="lbl">Expected &rarr; Observed SLA</div><div class="val mono" style="color:#34d399;">Strict 401 &amp; p95 &lt; 350ms -&gt; p95 12.8ms (6,462 reqs)</div></div>
+            <div class="info-box"><div class="lbl">Avg / p95 Latency</div><div class="val mono num">7.6 ms / 12.8 ms</div></div>
+          </div>
+          <div class="callout-grid">
+            <div class="callout blue"><div class="callout-title">What This Test Checks</div><div>Sends unauthenticated requests continuously across peak 100-VU stress using k6 expectedStatuses(401) to prove auth middleware never fails open or stalls.</div></div>
+            <div class="callout teal"><div class="callout-title">Why It Matters</div><div>Under heavy load, poorly designed auth middleware can time out or leak protected data; verifying fast 401 rejections ensures security invariants hold at capacity.</div></div>
+          </div>
+          <div class="assertions-title">Verified Assertions (3)</div>
+          <ul class="assertions"><li class="ok"><span class="chk">&#10004;</span><span>unauth status strictly 401: 6,462/6,462 passed</span></li><li class="ok"><span class="chk">&#10004;</span><span>unauth error message matches: 6,462/6,462 passed</span></li><li class="ok"><span class="chk">&#10004;</span><span>SLA p95 latency 12.8 ms &lt; 350 ms threshold</span></li></ul>
+          <div class="code-grid">
+            <div><div class="code-lbl">k6 Stress Negative Security Guard</div><pre>const { res, body } = client.getToolsUnauthorized();
+unauthDuration.add(res.timings.duration);
+check(res, {
+  &#x27;unauth status strictly 401&#x27;: (r) =&gt; r.status === 401,
+  &#x27;unauth error message matches&#x27;: () =&gt; body &amp;&amp; body.error === &#x27;authentication failed&#x27;,
+});</pre></div>
+            <div><div class="code-lbl">Sanitized Aggregated Metrics (JSON &mdash; 0 Tokens / 0 PII)</div><pre>{
+  &quot;count&quot;: 6462,
+  &quot;min&quot;: 0.6,
+  &quot;avg&quot;: 7.6,
+  &quot;med&quot;: 7.3,
+  &quot;p90&quot;: 11.4,
+  &quot;p95&quot;: 12.8,
+  &quot;p99&quot;: 16.6,
+  &quot;max&quot;: 74.6
+}</pre></div>
+          </div>
+        </div>
+      </article>
+      <article class="card test-card passed" data-status="passed" data-suite="soak" data-category="positive">
+        <div class="test-summary" onclick="this.parentElement.classList.toggle('open')">
+          <div class="test-left">
+            <span class="tc-id">TC-05</span>
+            <span class="method-pill method-GET">GET</span>
+            <span class="api-tag">Soak Test</span>
+            <span class="test-title">Soak Test (30 VUs x 90s) — Sustained Config Endpoint Stability</span>
+          </div>
+          <div class="test-right">
+            <span class="dur-pill num">p95: 19.8 ms</span>
+            <span class="status-pill passed">PASSED</span>
+            <span class="chevron no-print">&#9660;</span>
+          </div>
+        </div>
+        <div class="test-details">
+          <div class="detail-grid">
+            <div class="info-box"><div class="lbl">Test Profile &amp; Concurrency</div><div class="val">Soak · 30 VUs (90s steady)</div></div>
+            <div class="info-box"><div class="lbl">Local Target Endpoint</div><div class="val mono">GET http://127.0.0.1:8787/api/config</div></div>
+            <div class="info-box"><div class="lbl">Expected &rarr; Observed SLA</div><div class="val mono" style="color:#34d399;">200 OK &amp; p95 &lt; 200ms -&gt; p95 19.8ms (2,823 reqs)</div></div>
+            <div class="info-box"><div class="lbl">Avg / p95 Latency</div><div class="val mono num">12.9 ms / 19.8 ms</div></div>
+          </div>
+          <div class="callout-grid">
+            <div class="callout blue"><div class="callout-title">What This Test Checks</div><div>Maintains 30 steady VUs over the 90s soak window to verify zero socket exhaustion, zero keep-alive drops, and flat response latency.</div></div>
+            <div class="callout teal"><div class="callout-title">Why It Matters</div><div>Short smoke checks miss gradual connection-pool leaks or file-descriptor exhaustion that only emerge under continuous sustained traffic.</div></div>
+          </div>
+          <div class="assertions-title">Verified Assertions (4)</div>
+          <ul class="assertions"><li class="ok"><span class="chk">&#10004;</span><span>config status is 200: 2,823/2,823 passed</span></li><li class="ok"><span class="chk">&#10004;</span><span>config valid JSON payload: 2,823/2,823 passed</span></li><li class="ok"><span class="chk">&#10004;</span><span>config target matches local-quickpizza: 2,823/2,823 passed</span></li><li class="ok"><span class="chk">&#10004;</span><span>SLA p95 latency 19.8 ms &lt; 200 ms threshold</span></li></ul>
+          <div class="code-grid">
+            <div><div class="code-lbl">k6 Soak Endurance Profile (Sanitized)</div><pre>stages: [
+  { duration: &#x27;10s&#x27;, target: 30 },
+  { duration: `${SOAK_STEADY_S}s`, target: 30 },
+  { duration: &#x27;10s&#x27;, target: 0 },
+]</pre></div>
+            <div><div class="code-lbl">Sanitized Aggregated Metrics (JSON &mdash; 0 Tokens / 0 PII)</div><pre>{
+  &quot;count&quot;: 2823,
+  &quot;min&quot;: 3.8,
+  &quot;avg&quot;: 12.9,
+  &quot;med&quot;: 12.6,
+  &quot;p90&quot;: 18.0,
+  &quot;p95&quot;: 19.8,
+  &quot;p99&quot;: 23.3,
+  &quot;max&quot;: 77.8
+}</pre></div>
+          </div>
+        </div>
+      </article>
+      <article class="card test-card passed" data-status="passed" data-suite="soak" data-category="positive">
+        <div class="test-summary" onclick="this.parentElement.classList.toggle('open')">
+          <div class="test-left">
+            <span class="tc-id">TC-06</span>
+            <span class="method-pill method-GET">GET</span>
+            <span class="api-tag">Soak Test</span>
+            <span class="test-title">Soak Test (30 VUs x 90s) — Read Stability &amp; Latency Drift Verification</span>
+          </div>
+          <div class="test-right">
+            <span class="dur-pill num">p95: 22.8 ms</span>
+            <span class="status-pill passed">PASSED</span>
+            <span class="chevron no-print">&#9660;</span>
+          </div>
+        </div>
+        <div class="test-details">
+          <div class="detail-grid">
+            <div class="info-box"><div class="lbl">Test Profile &amp; Concurrency</div><div class="val">Soak · 30 VUs (90s steady)</div></div>
+            <div class="info-box"><div class="lbl">Local Target Endpoint</div><div class="val mono">GET http://127.0.0.1:8787/api/quotes</div></div>
+            <div class="info-box"><div class="lbl">Expected &rarr; Observed SLA</div><div class="val mono" style="color:#34d399;">Drift &lt;= 25% &amp; p95 &lt; 200ms -&gt; p95 22.8ms (drift +5.8%)</div></div>
+            <div class="info-box"><div class="lbl">Avg / p95 Latency</div><div class="val mono num">15.0 ms / 22.8 ms</div></div>
+          </div>
+          <div class="callout-grid">
+            <div class="callout blue"><div class="callout-title">What This Test Checks</div><div>Compares first-half vs second-half p95 latency across the sustained soak window while validating 100% HTTP 200 and non-empty JSON quote responses.</div></div>
+            <div class="callout teal"><div class="callout-title">Why It Matters</div><div>Upward latency drift over time is an early warning sign of garbage-collection pressure, slow memory leaks, or unindexed growing state.</div></div>
+          </div>
+          <div class="assertions-title">Verified Assertions (4)</div>
+          <ul class="assertions"><li class="ok"><span class="chk">&#10004;</span><span>quotes status is 200: 2,823/2,823 passed</span></li><li class="ok"><span class="chk">&#10004;</span><span>quotes array populated: 2,823/2,823 passed</span></li><li class="ok"><span class="chk">&#10004;</span><span>SLA p95 latency 22.8 ms &lt; 200 ms threshold</span></li><li class="ok"><span class="chk">&#10004;</span><span>Latency drift check passed: 1st half p95 27.6 ms -&gt; 2nd half p95 29.2 ms (+5.8% within +/-25%)</span></li></ul>
+          <div class="code-grid">
+            <div><div class="code-lbl">k6 Soak Half-Window Drift Tracker</div><pre>const midPoint = 10 + SOAK_STEADY_S / 2;
+if (elapsedS &gt;= 10 &amp;&amp; elapsedS &lt; midPoint) soakFirstHalfMs.add(durationMs);
+else if (elapsedS &gt;= midPoint &amp;&amp; elapsedS &lt;= 10 + SOAK_STEADY_S) soakSecondHalfMs.add(durationMs);</pre></div>
+            <div><div class="code-lbl">Sanitized Aggregated Metrics (JSON &mdash; 0 Tokens / 0 PII)</div><pre>{
+  &quot;count&quot;: 2823,
+  &quot;min&quot;: 5.8,
+  &quot;avg&quot;: 15.0,
+  &quot;med&quot;: 15.0,
+  &quot;p90&quot;: 19.9,
+  &quot;p95&quot;: 22.8,
+  &quot;p99&quot;: 26.2,
+  &quot;max&quot;: 73.5,
+  &quot;soak_first_half_p95_ms&quot;: 27.6,
+  &quot;soak_second_half_p95_ms&quot;: 29.2,
+  &quot;p95_drift_pct&quot;: 5.8
+}</pre></div>
+          </div>
+        </div>
+      </article>
+      <article class="card test-card passed" data-status="passed" data-suite="soak" data-category="positive">
+        <div class="test-summary" onclick="this.parentElement.classList.toggle('open')">
+          <div class="test-left">
+            <span class="tc-id">TC-07</span>
+            <span class="method-pill method-POST">POST</span>
+            <span class="api-tag">Soak Test</span>
+            <span class="test-title">Soak Test (30 VUs x 90s) — Sustained Writes, Correlation &amp; Memory Stability</span>
+          </div>
+          <div class="test-right">
+            <span class="dur-pill num">p95: 32.5 ms</span>
+            <span class="status-pill passed">PASSED</span>
+            <span class="chevron no-print">&#9660;</span>
+          </div>
+        </div>
+        <div class="test-details">
+          <div class="detail-grid">
+            <div class="info-box"><div class="lbl">Test Profile &amp; Concurrency</div><div class="val">Soak · 30 VUs (90s steady)</div></div>
+            <div class="info-box"><div class="lbl">Local Target Endpoint</div><div class="val mono">POST http://127.0.0.1:8787/api/pizza</div></div>
+            <div class="info-box"><div class="lbl">Expected &rarr; Observed SLA</div><div class="val mono" style="color:#34d399;">200 OK &amp; Stable Heap -&gt; p95 32.5ms (2,823 correlated)</div></div>
+            <div class="info-box"><div class="lbl">Avg / p95 Latency</div><div class="val mono num">22.9 ms / 32.5 ms</div></div>
+          </div>
+          <div class="callout-grid">
+            <div class="callout blue"><div class="callout-title">What This Test Checks</div><div>Executes thousands of sustained parameterized POST creations while polling /api/metrics every 10s to confirm Node.js Heap/RSS stays flat and the bounded order buffer stays capped at 500.</div></div>
+            <div class="callout teal"><div class="callout-title">Why It Matters</div><div>Write-heavy stateful endpoints are the primary source of production memory leaks; combining k6 endurance load with live server memory telemetry catches leaks early.</div></div>
+          </div>
+          <div class="assertions-title">Verified Assertions (6)</div>
+          <ul class="assertions"><li class="ok"><span class="chk">&#10004;</span><span>pizza status is 200: 2,823/2,823 passed</span></li><li class="ok"><span class="chk">&#10004;</span><span>pizza correlated id &gt; 0: 2,823/2,823 passed</span></li><li class="ok"><span class="chk">&#10004;</span><span>pizza ingredients populated: 2,823/2,823 passed</span></li><li class="ok"><span class="chk">&#10004;</span><span>pizza vegetarian constraint honored: 2,823/2,823 passed</span></li><li class="ok"><span class="chk">&#10004;</span><span>SLA p95 latency 32.5 ms &lt; 250 ms threshold</span></li><li class="ok"><span class="chk">&#10004;</span><span>Bounded server memory verified: Node Heap 5.0 MB -&gt; 6.0 MB (delta +1.0 MB), ring buffer capped at 500/500 orders</span></li></ul>
+          <div class="code-grid">
+            <div><div class="code-lbl">Server Bounded Ring-Buffer Guard + k6 Correlation</div><pre>// local_target/server.js
+if (state.recentOrders.length &gt;= MAX_RING_SIZE) state.recentOrders.shift();
+state.recentOrders.push({ id: pizzaId, vegetarian: isVegetarian, calories: totalCal });</pre></div>
+            <div><div class="code-lbl">Sanitized Aggregated Metrics (JSON &mdash; 0 Tokens / 0 PII)</div><pre>{
+  &quot;count&quot;: 2823,
+  &quot;min&quot;: 11.6,
+  &quot;avg&quot;: 22.9,
+  &quot;med&quot;: 22.4,
+  &quot;p90&quot;: 30.9,
+  &quot;p95&quot;: 32.5,
+  &quot;p99&quot;: 35.0,
+  &quot;max&quot;: 102.6,
+  &quot;pizzas_correlated_total&quot;: 2823,
+  &quot;server_heap_start_mb&quot;: 5.03,
+  &quot;server_heap_end_mb&quot;: 5.99,
+  &quot;server_heap_delta_mb&quot;: 0.96,
+  &quot;ring_buffer_entries&quot;: 500
+}</pre></div>
+          </div>
+        </div>
+      </article>
+      <article class="card test-card passed" data-status="passed" data-suite="soak" data-category="negative">
+        <div class="test-summary" onclick="this.parentElement.classList.toggle('open')">
+          <div class="test-left">
+            <span class="tc-id">TC-08</span>
+            <span class="method-pill method-NEG">AUTH-401</span>
+            <span class="api-tag">Soak Test</span>
+            <span class="test-title">Soak Test (30 VUs x 90s) — Sustained Fail-Closed 401 Security Guard</span>
+          </div>
+          <div class="test-right">
+            <span class="dur-pill num">p95: 17.9 ms</span>
+            <span class="status-pill passed">PASSED</span>
+            <span class="chevron no-print">&#9660;</span>
+          </div>
+        </div>
+        <div class="test-details">
+          <div class="detail-grid">
+            <div class="info-box"><div class="lbl">Test Profile &amp; Concurrency</div><div class="val">Soak · 30 VUs (90s steady)</div></div>
+            <div class="info-box"><div class="lbl">Local Target Endpoint</div><div class="val mono">GET http://127.0.0.1:8787/api/tools (No Auth Header)</div></div>
+            <div class="info-box"><div class="lbl">Expected &rarr; Observed SLA</div><div class="val mono" style="color:#34d399;">Strict 401 &amp; p95 &lt; 150ms -&gt; p95 17.9ms (2,823 reqs)</div></div>
+            <div class="info-box"><div class="lbl">Avg / p95 Latency</div><div class="val mono num">10.9 ms / 17.9 ms</div></div>
+          </div>
+          <div class="callout-grid">
+            <div class="callout blue"><div class="callout-title">What This Test Checks</div><div>Continuously probes the protected /api/tools route without credentials during the full soak window to confirm zero auth leaks and stable sub-150ms rejection latency.</div></div>
+            <div class="callout teal"><div class="callout-title">Why It Matters</div><div>Confirms unauthorized request rejection does not accumulate unhandled sessions, timers, or open sockets over prolonged operation.</div></div>
+          </div>
+          <div class="assertions-title">Verified Assertions (3)</div>
+          <ul class="assertions"><li class="ok"><span class="chk">&#10004;</span><span>unauth status strictly 401: 2,823/2,823 passed</span></li><li class="ok"><span class="chk">&#10004;</span><span>unauth error message matches: 2,823/2,823 passed</span></li><li class="ok"><span class="chk">&#10004;</span><span>SLA p95 latency 17.9 ms &lt; 150 ms threshold</span></li></ul>
+          <div class="code-grid">
+            <div><div class="code-lbl">k6 Soak Negative Security Guard</div><pre>const { res, body } = client.getToolsUnauthorized();
+check(res, {
+  &#x27;unauth status strictly 401&#x27;: (r) =&gt; r.status === 401,
+  &#x27;unauth error message matches&#x27;: () =&gt; body &amp;&amp; body.error === &#x27;authentication failed&#x27;,
+});</pre></div>
+            <div><div class="code-lbl">Sanitized Aggregated Metrics (JSON &mdash; 0 Tokens / 0 PII)</div><pre>{
+  &quot;count&quot;: 2823,
+  &quot;min&quot;: 1.7,
+  &quot;avg&quot;: 10.9,
+  &quot;med&quot;: 10.4,
+  &quot;p90&quot;: 16.7,
+  &quot;p95&quot;: 17.9,
+  &quot;p99&quot;: 20.7,
+  &quot;max&quot;: 59.9
+}</pre></div>
+          </div>
+        </div>
+      </article>
+    </section>
+
+    <footer class="card footer">
+      <span>Executed locally with <strong>Grafana k6 + Node.js Self-Hosted Target + Python</strong> &bull; Loopback Only (127.0.0.1) &bull; Extendable Soak via <code class="mono">-SoakSteadySec</code></span>
+      <span class="num">Executive Dark Dashboard &bull; Zero Tokens/PII &bull; Print / PDF Ready</span>
+    </footer>
+  </div>
+
+  <script>
+    function filterTests(filter, btn) {
+      document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      document.querySelectorAll('.test-card').forEach(card => {
+        const st = card.getAttribute('data-status');
+        const suite = card.getAttribute('data-suite');
+        const cat = card.getAttribute('data-category');
+        const show = (filter === 'all') || (st === filter) || (suite === filter) || (cat === filter);
+        card.style.display = show ? 'block' : 'none';
+      });
+    }
+
+    const axisStyle = { axisLabel: { color: '#94a3b8', fontSize: 11 }, axisLine: { lineStyle: { color: '#334155' } } };
+    const splitStyle = { splitLine: { lineStyle: { color: 'rgba(51,65,85,.55)' } } };
+
+    const c1 = echarts.init(document.getElementById('stressPhaseChart'));
+    c1.setOption({
+      tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
+      legend: { textStyle: { color: '#cbd5e1', fontSize: 11 }, top: 0 },
+      grid: { left: 26, right: 24, top: 48, bottom: 20, containLabel: true },
+      xAxis: { type: 'category', data: ["Baseline (20 VUs)", "Peak Stress (80-100 VUs)", "Recovery (20 VUs)"], axisLabel: { color: '#cbd5e1', fontSize: 11, interval: 0 }, axisLine: { lineStyle: { color: '#334155' } } },
+      yAxis: Object.assign({ type: 'value', name: 'ms', nameGap: 14, nameTextStyle: { color: '#94a3b8' } }, axisStyle, splitStyle),
+      series: [
+        { name: 'Avg', type: 'bar', data: [14.9, 12.2, 13.0], itemStyle: { color: '#38bdf8', borderRadius: [4, 4, 0, 0] } },
+        { name: 'p95', type: 'bar', data: [26.7, 23.3, 24.8], itemStyle: { color: '#818cf8', borderRadius: [4, 4, 0, 0] } },
+        { name: 'p99', type: 'bar', data: [32.6, 27.0, 29.0], itemStyle: { color: '#f59e0b', borderRadius: [4, 4, 0, 0] } }
+      ]
+    });
+
+    const c2 = echarts.init(document.getElementById('endpointCompareChart'));
+    c2.setOption({
+      tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
+      legend: { textStyle: { color: '#cbd5e1', fontSize: 11 }, top: 0 },
+      grid: { left: 26, right: 24, top: 48, bottom: 24, containLabel: true },
+      xAxis: { type: 'category', data: ["GET /api/config", "GET /api/quotes", "POST /api/pizza", "GET /api/tools (401)"], axisLabel: { color: '#cbd5e1', fontSize: 10, interval: 0, rotate: 12 }, axisLine: { lineStyle: { color: '#334155' } } },
+      yAxis: Object.assign({ type: 'value', name: 'ms', nameGap: 14, nameTextStyle: { color: '#94a3b8' } }, axisStyle, splitStyle),
+      series: [
+        { name: 'Stress p95 (100 VUs)', type: 'bar', data: [16.1, 18.5, 27.2, 12.8], itemStyle: { color: '#818cf8', borderRadius: [4, 4, 0, 0] } },
+        { name: 'Soak p95 (30 VUs)', type: 'bar', data: [19.8, 22.8, 32.5, 17.9], itemStyle: { color: '#10b981', borderRadius: [4, 4, 0, 0] } }
+      ]
+    });
+
+    const c3 = echarts.init(document.getElementById('soakMemoryChart'));
+    c3.setOption({
+      tooltip: { trigger: 'axis' },
+      legend: { textStyle: { color: '#cbd5e1', fontSize: 11 }, top: 0 },
+      grid: { left: 26, right: 24, top: 48, bottom: 20, containLabel: true },
+      xAxis: { type: 'category', data: ["0s", "10s", "21s", "31s", "42s", "52s", "62s", "72s", "82s", "92s", "102s", "112s"], axisLabel: { color: '#cbd5e1', fontSize: 10 }, axisLine: { lineStyle: { color: '#334155' } } },
+      yAxis: Object.assign({ type: 'value', name: 'MB', nameGap: 14, nameTextStyle: { color: '#94a3b8' } }, axisStyle, splitStyle),
+      series: [
+        { name: 'RSS Memory (MB)', type: 'line', smooth: true, data: [51.77, 53.65, 53.09, 53.76, 53.16, 53.17, 53.2, 53.37, 53.39, 53.39, 53.31, 53.33], lineStyle: { color: '#38bdf8', width: 2.5 }, itemStyle: { color: '#38bdf8' }, areaStyle: { color: 'rgba(56,189,248,.12)' } },
+        { name: 'Heap Used (MB)', type: 'line', smooth: true, data: [4.8, 5.59, 5.93, 5.28, 5.96, 5.6, 6.05, 5.75, 5.4, 5.8, 6.17, 5.99], lineStyle: { color: '#2dd4bf', width: 2.5 }, itemStyle: { color: '#2dd4bf' }, areaStyle: { color: 'rgba(45,212,191,.14)' } }
+      ]
+    });
+
+    const c4 = echarts.init(document.getElementById('soakDriftChart'));
+    c4.setOption({
+      tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
+      legend: { textStyle: { color: '#cbd5e1', fontSize: 11 }, top: 0 },
+      grid: { left: 26, right: 24, top: 48, bottom: 20, containLabel: true },
+      xAxis: { type: 'category', data: ["Min", "p50", "Avg", "p90", "p95", "p99"], axisLabel: { color: '#cbd5e1', fontSize: 11, interval: 0 }, axisLine: { lineStyle: { color: '#334155' } } },
+      yAxis: Object.assign({ type: 'value', name: 'ms', nameGap: 14, nameTextStyle: { color: '#94a3b8' } }, axisStyle, splitStyle),
+      series: [
+        { name: '1st Half Steady', type: 'bar', data: [1.8, 14.1, 15.0, 24.0, 27.6, 32.7], itemStyle: { color: '#38bdf8', borderRadius: [4, 4, 0, 0] } },
+        { name: '2nd Half Steady', type: 'bar', data: [1.7, 15.3, 15.7, 24.7, 29.2, 33.1], itemStyle: { color: '#2dd4bf', borderRadius: [4, 4, 0, 0] } }
+      ]
+    });
+
+    window.addEventListener('resize', () => { c1.resize(); c2.resize(); c3.resize(); c4.resize(); });
+  </script>
+</body>
+</html>
