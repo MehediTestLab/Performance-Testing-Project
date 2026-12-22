@@ -349,22 +349,26 @@ def render_index(data: dict) -> str:
     .table-wrap {{ overflow-x:auto; }}
     table {{ width:100%; border-collapse:collapse; font-size:.84rem; }}
     th {{
-      text-align:left; padding:12px 16px; font-size:.72rem; text-transform:uppercase;
-      letter-spacing:.05em; color:var(--muted); border-bottom:1px solid var(--border); background:var(--surface-soft);
+      text-align:left; padding:12px 14px; font-size:.72rem; text-transform:uppercase;
+      letter-spacing:.05em; color:var(--muted); border-bottom:1px solid var(--border); background:var(--surface-soft); white-space:nowrap;
     }}
-    td {{ padding:12px 16px; border-bottom:1px solid rgba(51,65,85,.6); vertical-align:middle; }}
+    td {{ padding:12px 14px; border-bottom:1px solid rgba(51,65,85,.6); vertical-align:middle; white-space:nowrap; }}
+    td.tc-name {{ white-space:normal; min-width:260px; line-height:1.45; }}
     tr:last-child td {{ border-bottom:none; }}
     .tc-id {{
+      display:inline-block; white-space:nowrap;
       font-family:ui-monospace,Consolas,monospace; font-size:.76rem; font-weight:800;
       padding:3px 9px; border-radius:7px; background:var(--indigo-bg); color:var(--indigo-light); border:1px solid var(--indigo-border);
     }}
     .suite-tag {{
+      display:inline-block; white-space:nowrap;
       font-size:.74rem; font-weight:700; padding:3px 9px; border-radius:999px;
-      background:var(--surface-deep); border:1px solid var(--border); color:var(--text-secondary); white-space:nowrap;
+      background:var(--surface-deep); border:1px solid var(--border); color:var(--text-secondary);
     }}
     .badge-pill {{
+      display:inline-block; white-space:nowrap;
       font-size:.72rem; font-weight:800; padding:3px 8px; border-radius:6px;
-      background:var(--blue-bg); color:var(--blue-light); white-space:nowrap;
+      background:var(--blue-bg); color:var(--blue-light);
     }}
     .tc-name {{ font-weight:600; color:var(--text); }}
     .row-link {{ color:var(--blue-light); font-weight:700; text-decoration:none; white-space:nowrap; }}
